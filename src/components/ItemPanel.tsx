@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { formatDistanceToNow } from 'date-fns'
 import { Copy, Heart, MessageCircle, MoreHorizontal, Reply, Send, Trash2, X, Plus, Archive, Bell, BellOff, RotateCcw } from 'lucide-react'
-import { addItem, addUpdate, archiveItems, deleteItems, duplicateItem, isLive, openItem, remove, renameItem, restoreItems, subscribersOf, toggleLike, toggleSubscribe, useCanEdit, useStore } from '../lib/store'
+import { addItem, addUpdate, archiveItems, deleteItems, duplicateItem, isLive, openItem, remove, renameItem, restoreItems, subscribersOf, toggleLike, toggleSubscribe, useCanEdit, useStore, wantActivity } from '../lib/store'
 import { Avatar, Button, EditableText, MenuItem, Popover, cx } from './ui'
 import { Cell } from './cells'
 import { COLUMN_TYPES } from './columnTypes'
@@ -54,6 +54,7 @@ function PanelBody({ itemId }: { itemId: string }) {
   const meId = useStore((s) => s.meId)
   const updatesMap = useStore((s) => s.update)
   const activityMap = useStore((s) => s.activity)
+  const allActivity = useStore((s) => s.allActivity)
   const itemsMap = useStore((s) => s.item)
   const [tab, setTab] = useState<Tab>('updates')
   const [draft, setDraft] = useState('')
@@ -90,7 +91,7 @@ function PanelBody({ itemId }: { itemId: string }) {
   const tabs = [
     ['updates', 'Updates', allUpdates.length],
     ...(item.parentId ? [] : [['subitems', 'Subitems', subs.length]]),
-    ['activity', 'Activity', activity.length],
+    ['activity', 'Activity', allActivity ? activity.length : 0], // no count until the full log has loaded
   ] as [Tab, string, number][]
 
   return (
@@ -186,7 +187,7 @@ function PanelBody({ itemId }: { itemId: string }) {
           {tabs.map(([k, label, n]) => (
             <button
               key={k}
-              onClick={() => setTab(k)}
+              onClick={() => (setTab(k), k === 'activity' && wantActivity())}
               aria-current={tab === k ? 'true' : undefined}
               className={cx(
                 'caps relative -mb-px flex h-10 items-center gap-2 border-b-2 px-2.5 text-[14px] font-semibold tracking-[0.1em] transition-colors',

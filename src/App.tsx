@@ -18,6 +18,7 @@ import { ArchivePage } from './pages/ArchivePage'
 import { DocPage } from './pages/DocPage'
 import { HelpPage } from './pages/Help'
 import { Tour } from './components/Tour'
+import { Guard } from './components/Guard'
 import { ROLE_LABEL } from './components/Roles'
 // recharts-heavy, loaded on demand
 const Dashboards = lazy(() => import('./pages/Dashboards').then((m) => ({ default: m.Dashboards })))
@@ -29,6 +30,7 @@ const LOCAL_ME = 'tideline:me'
 export default function App() {
   const { ready, theme, meId, route } = useStore(useShallow((s) => ({ ready: s.ready, theme: s.theme, meId: s.meId, route: s.route })))
   const hasProfile = useStore((s) => !!s.user[s.meId])
+  const openItemId = useStore((s) => s.openItemId)
   const [session, setSession] = useState<'loading' | 'out' | 'password' | 'claim' | 'denied' | 'in'>(auth ? 'loading' : 'in')
 
   useEffect(() => {
@@ -128,6 +130,7 @@ export default function App() {
               transition={{ duration: 0.16, ease: [0.2, 0.7, 0.2, 1] }}
               className="flex min-h-0 flex-1 flex-col"
             >
+              <Guard>
               {route.page === 'board' ? (
                 <BoardPage boardId={route.boardId} viewId={route.viewId} />
               ) : route.page === 'my-work' ? (
@@ -155,10 +158,13 @@ export default function App() {
               ) : (
                 <Home />
               )}
+              </Guard>
             </motion.div>
           </AnimatePresence>
         </main>
-        <ItemPanel />
+        <Guard key={openItemId ?? ''} onCrash={(e) => (toast.error('Could not open this item: ' + e.message), openItem(null))}>
+          <ItemPanel />
+        </Guard>
         <CommandPalette />
         <Tour />
       </div>
@@ -166,7 +172,7 @@ export default function App() {
 
   return (
     <>
-      {body}
+      <Guard>{body}</Guard>
       <Toaster
         theme={theme}
         position="bottom-right"

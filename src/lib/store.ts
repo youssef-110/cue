@@ -4,7 +4,7 @@ import { auth, emptySnapshot, type Adapter, type Snapshot } from './sync'
 import { startOfWeek } from 'date-fns'
 import { cleanDates, iso, okDate, scheduledItemId, slotsToCreate, weekdaysToCreate } from './schedule'
 import type { Activity, Automation, AutomationAction, Board, CalEvent, CellValue, Column, Doc, Docs, Group, Item, Kind, Kpi, Label, User, View, Workspace } from './types'
-import { exampleKpi, newKpi } from './kpi'
+import { cleanKpi, exampleKpi, newKpi } from './kpi'
 import { COLORS, COLOR_LIST, DEMO_USERS, TEMPLATES, dayOffset, priorityLabels, statusLabels, today, uid } from './seed'
 
 export type Route =
@@ -29,6 +29,7 @@ interface State extends Snapshot {
   theme: 'light' | 'dark'
   isAdmin: boolean
   role: 'admin' | 'member' | 'viewer'
+  allActivity: boolean // false while only the newest activity is loaded
 }
 
 export const useStore = create<State>(() => ({
@@ -41,6 +42,7 @@ export const useStore = create<State>(() => ({
   paletteOpen: false,
   isAdmin: false,
   role: 'admin',
+  allActivity: false,
   theme: (localStorage.getItem('tideline:theme') as 'light' | 'dark') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'),
 }))
 const get = useStore.getState
@@ -123,15 +125,22 @@ export function remove(kind: Kind, id: string) {
 export async function init(adapter: Adapter, meId: string) {
   const snap = await adapter.load()
   for (const it of Object.values(snap.item)) snap.item[it.id] = cleanDates(it, snap.board[it.boardId]?.columns)
-  set({ ...snap, adapter, meId, ready: true })
+  for (const k of Object.values(snap.kpi)) snap.kpi[k.id] = cleanKpi(k)
+  set({ ...snap, adapter, meId, ready: true, allActivity: !adapter.moreActivity })
   adapter.subscribe(({ kind, id, doc }) =>
     set((s) => {
       const next = { ...s[kind] } as Record<string, unknown>
-      if (doc) next[id] = kind === 'item' ? cleanDates(doc as Item, s.board[(doc as Item).boardId]?.columns) : doc
+      if (doc) next[id] = kind === 'item' ? cleanDates(doc as Item, s.board[(doc as Item).boardId]?.columns) : kind === 'kpi' ? cleanKpi(doc as Kpi) : doc
       else delete next[id]
       return { [kind]: next } as Partial<State>
     }),
   )
+}
+/** Fetch the longer activity log; at start only the newest entries load (Home's feed), to save reads. */
+export function wantActivity() {
+  if (get().allActivity) return
+  set({ allActivity: true })
+  get().adapter?.moreActivity?.()
 }
 
 /** First run: create a workspace, a profile and starter boards. */

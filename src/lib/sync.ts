@@ -29,6 +29,8 @@ export interface Adapter {
   remove(kind: Kind, id: string): void
   /** Changes after load(); call once load() has resolved. */
   subscribe(cb: (c: RemoteChange) => void): () => void
+  /** Cloud only: load the longer activity log (the start loads just the newest entries). */
+  moreActivity?(): void
 }
 
 export const emptySnapshot = (): Snapshot =>
@@ -108,7 +110,7 @@ if (env.VITE_FIREBASE_EMULATOR && auth && db) {
 
 /**
  * Shared team storage: one Firestore collection per kind, live listeners.
- * Activity is capped to the newest rows and notifications are scoped to you,
+ * Activity is capped to the newest rows (more on demand) and notifications are scoped to you,
  * which keeps daily reads well inside the free quota.
  */
 // Board-scoped kinds: non-admins only ask for what they may read (rules reject broader queries).
@@ -119,13 +121,15 @@ export function cloudAdapter(fs: Firestore, uid: string, admin = false): Adapter
     console.error('Cue sync error', e)
     window.dispatchEvent(new CustomEvent('tideline:sync-error', { detail: (e as Error).message }))
   }
+  const mine = (kind: Kind) => (admin || !SCOPED.includes(kind) ? [] : [where('readers', 'array-contains-any', ['*', uid])])
+  // the start loads only enough activity for Home's feed; moreActivity() widens it when a log is opened
+  const activity = (n: number) => query(collection(fs, 'activity'), ...mine('activity'), orderBy('at', 'desc'), limit(n))
   const queries = (): [Kind, Query][] =>
     KINDS.map((kind) => {
       const c = collection(fs, kind)
-      const mine = admin || !SCOPED.includes(kind) ? [] : [where('readers', 'array-contains-any', ['*', uid])]
-      if (kind === 'activity') return [kind, query(c, ...mine, orderBy('at', 'desc'), limit(400))]
+      if (kind === 'activity') return [kind, activity(40)]
       if (kind === 'notification') return [kind, query(c, where('userId', '==', uid))]
-      return [kind, query(c, ...mine)]
+      return [kind, query(c, ...mine(kind))]
     })
   // One listener per kind serves the first load and every later change. A getDocs load plus
   // listeners read each document twice; listeners alone also resume from the local cache,
@@ -185,6 +189,21 @@ export function cloudAdapter(fs: Firestore, uid: string, admin = false): Adapter
       sink = cb
       queue.splice(0).forEach(cb)
       return () => offs.forEach((off) => off())
+    },
+    moreActivity() {
+      // swap the short activity listener for a long one; its first snapshot adds the older entries
+      const i = KINDS.indexOf('activity')
+      offs[i]?.()
+      offs[i] = onSnapshot(
+        activity(400),
+        (res) =>
+          res.docChanges().forEach((ch) => {
+            const c: RemoteChange = { kind: 'activity', id: ch.doc.id, doc: ch.type === 'removed' ? null : (ch.doc.data() as Docs[Kind]) }
+            if (sink) sink(c)
+            else queue.push(c)
+          }),
+        report,
+      )
     },
   }
 }

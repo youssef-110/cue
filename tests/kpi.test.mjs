@@ -1,9 +1,29 @@
 // Run: node --test tests/kpi.test.mjs  (Node 23.6+ strips the .ts types itself)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { autoMap, compact, exampleKpi, linkedEntries, withLinks, ladder, lastWeeks, milestoneRows, money, moneyStatus, nearestBehind, newKpi, nextTeamChange, opportunities, parseAmount, readiness, roundStatus, weekly } from '../src/lib/kpi.ts'
+import { autoMap, cleanKpi, compact, exampleKpi, linkedEntries, withLinks, ladder, lastWeeks, milestoneRows, money, moneyStatus, nearestBehind, newKpi, nextTeamChange, opportunities, parseAmount, readiness, roundStatus, weekly } from '../src/lib/kpi.ts'
 
 const TODAY = '2026-11-25' // a Wednesday
+
+test('cleanKpi drops dates that would crash a label, and nothing else', () => {
+  const k = newKpi('u', 'Test', ['u'])
+  assert.equal(cleanKpi(k), k) // a clean board keeps its identity
+  const dirty = {
+    ...k,
+    round: { ...k.round, close: '20261-10-22' },
+    milestones: [{ id: 'm1', name: 'A', target: 1, due: '2026-02-30' }, { id: 'm2', name: 'B', target: 1, due: '2026-12-04' }],
+    team: [{ id: 'p', name: 'P', status: 'joining', date: 'soon' }],
+    weeks: [{ id: 'w1', week: '2026-11-30' }, { id: 'w2', week: '20261-11-30' }],
+    months: [{ id: 'a', month: '2026-11' }, { id: 'b', month: '2026-13' }],
+  }
+  const c = cleanKpi(dirty)
+  assert.equal(c.round.close, undefined)
+  assert.deepEqual(c.milestones.map((m) => m.due), [undefined, '2026-12-04'])
+  assert.equal(c.team[0].date, undefined)
+  assert.equal(c.team[0].name, 'P')
+  assert.deepEqual(c.weeks.map((w) => w.id), ['w1'])
+  assert.deepEqual(c.months.map((m) => m.id), ['a'])
+})
 
 test('amounts parse the way people type them', () => {
   assert.equal(parseAmount('500k'), 500_000)

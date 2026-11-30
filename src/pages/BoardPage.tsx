@@ -28,7 +28,7 @@ import {
   Lock,
 } from 'lucide-react'
 import { format, formatDistanceToNow } from 'date-fns'
-import { addItem, addView, archiveBoard, deleteBoard, duplicateBoard, isLive, labelOf, liveGroups, navigate, openItem, updateBoard, useCanEdit, useStore, visibleItem, isPrivate } from '../lib/store'
+import { addItem, addView, archiveBoard, deleteBoard, duplicateBoard, isLive, labelOf, liveGroups, navigate, openItem, updateBoard, useCanEdit, useStore, visibleItem, isPrivate, wantActivity } from '../lib/store'
 import { matchFilter, useViewSetting } from '../lib/filters'
 import { FilterBuilder } from '../components/FilterBuilder'
 import { BoardDoc } from './DocPage'
@@ -461,7 +461,7 @@ function ActivityButton({ boardId }: { boardId: string }) {
   const list = useMemo(() => Object.values(activity).filter((a) => a.boardId === boardId).sort((a, b) => b.at - a.at).slice(0, 60), [activity, boardId])
   return (
     <>
-      <button ref={ref} onClick={() => setOpen(true)} aria-label="Activity log" title="Activity log" className={BAND_ICON}>
+      <button ref={ref} onClick={() => (setOpen(true), wantActivity())} aria-label="Activity log" title="Activity log" className={BAND_ICON}>
         <ActivityIcon />
       </button>
       <Popover anchor={ref.current} open={open} onClose={() => setOpen(false)} width={360} align="end">

@@ -57,8 +57,10 @@ export function Home() {
   const lastAt = useMemo(() => {
     const m: Record<string, number> = {}
     for (const a of Object.values(activity)) m[a.boardId] = Math.max(m[a.boardId] ?? 0, a.at)
+    // only the newest activity loads at start; item edit times cover quieter boards
+    for (const i of Object.values(items)) if (i.updatedAt) m[i.boardId] = Math.max(m[i.boardId] ?? 0, i.updatedAt)
     return m
-  }, [activity])
+  }, [activity, items])
   const boardList = Object.values(boards).filter(isLive).sort((a, b) => a.order - b.order)
 
   return (

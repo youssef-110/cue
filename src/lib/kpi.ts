@@ -1,10 +1,27 @@
 // KPI board model: defaults and every derived number. Pure (no store, no DOM), so tests run it directly.
 import { addDays, addMonths, differenceInCalendarDays, format, parseISO, startOfWeek } from 'date-fns'
 import type { Board, Item, Kpi, KpiLink, KpiMilestone, KpiStage } from './types'
+import { isDay } from './schedule.ts' // the extension lets node's test runner load it directly
 
 const rid = (p: string) => p + Math.random().toString(36).slice(2, 10)
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
 const iso = (d: Date) => format(d, 'yyyy-MM-dd')
+
+/** The KPI board without dates that would crash a label or a chart (say, saved from an older tab). Weeks and months that are not dates go. */
+export function cleanKpi(k: Kpi): Kpi {
+  const bad = (d: unknown) => d != null && d !== '' && !isDay(d)
+  const okMonth = (m: unknown) => typeof m === 'string' && isDay(m + '-01')
+  const dirty = bad(k.round?.close) || k.milestones?.some((m) => bad(m.due)) || k.team?.some((p) => bad(p.date)) || k.weeks?.some((w) => !isDay(w.week)) || k.months?.some((m) => !okMonth(m.month))
+  if (!dirty) return k
+  return {
+    ...k,
+    round: bad(k.round?.close) ? { ...k.round, close: undefined } : k.round,
+    milestones: k.milestones?.map((m) => (bad(m.due) ? { ...m, due: undefined } : m)),
+    team: k.team?.map((p) => (bad(p.date) ? { ...p, date: undefined } : p)),
+    weeks: k.weeks?.filter((w) => isDay(w.week)),
+    months: k.months?.filter((m) => okMonth(m.month)),
+  }
+}
 
 // ---------- defaults ----------
 export const INVESTOR_STAGES = (): KpiStage[] => [
