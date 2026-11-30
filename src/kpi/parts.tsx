@@ -2,6 +2,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Check, Pencil, Plus, Table2, X } from 'lucide-react'
 import { parseAmount } from '../lib/kpi'
+import { isDay } from '../lib/schedule'
 import { Button, cx } from '../components/ui'
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x || 0))
@@ -344,6 +345,6 @@ export function Field({ label, children, hint }: { label: string; children: Reac
 }
 export function FieldInput({ value, number, onCommit, disabled, label, type, placeholder }: { value: unknown; number?: boolean; onCommit: (v: unknown) => void; disabled?: boolean; label: string; type?: 'date'; placeholder?: string }) {
   if (type === 'date')
-    return <input type="date" aria-label={label} value={(value as string) ?? ''} disabled={disabled} onChange={(e) => onCommit(e.target.value || undefined)} className={cx(cell, 'font-mono text-[13px]')} />
+    return <input type="date" aria-label={label} value={(value as string) ?? ''} disabled={disabled} onChange={(e) => (!e.target.value || isDay(e.target.value)) && onCommit(e.target.value || undefined)} className={cx(cell, 'font-mono text-[13px]')} />
   return <DraftCell value={value} number={number} onCommit={onCommit} disabled={disabled} label={label} placeholder={placeholder} />
 }

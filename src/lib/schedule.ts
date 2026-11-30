@@ -1,7 +1,27 @@
 // Date maths for recurring rules, kept free of the store so it can be tested on its own.
-import { addDays, format, startOfWeek } from 'date-fns'
+import { addDays, format, isValid, parseISO, startOfWeek } from 'date-fns'
 
 export const iso = (d: Date) => format(d, 'yyyy-MM-dd')
+
+/** A real "yyyy-MM-dd" day. Date inputs emit values like "20261-10-22" while a year is typed; format() throws on those. */
+export const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && isValid(parseISO(v))
+
+/** False for a date or timeline cell value that the views could not draw. Empty is fine. */
+export function okDate(type: string, v: unknown) {
+  if (v == null || v === '') return true
+  if (type === 'date') return isDay(v)
+  if (type === 'timeline') return typeof v === 'object' && [(v as { start?: unknown }).start, (v as { end?: unknown }).end].every((d) => !d || isDay(d))
+  return true
+}
+
+/** The item without unreadable dates, so one bad cell (say from an older client) cannot take the app down. */
+export function cleanDates<T extends { values: Record<string, unknown> }>(item: T, columns: { id: string; type: string }[] = []): T {
+  const bad = columns.filter((c) => !okDate(c.type, item.values?.[c.id]))
+  if (!bad.length) return item
+  const values = { ...item.values }
+  bad.forEach((c) => delete values[c.id])
+  return { ...item, values }
+}
 
 /** Mon-Fri still to come in the work week a rule fills: this week, or next week when run at the weekend. */
 export function weekdaysToCreate(now = new Date()) {

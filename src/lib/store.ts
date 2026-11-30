@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { toast } from 'sonner'
 import { auth, emptySnapshot, type Adapter, type Snapshot } from './sync'
 import { startOfWeek } from 'date-fns'
-import { iso, scheduledItemId, slotsToCreate, weekdaysToCreate } from './schedule'
+import { cleanDates, iso, okDate, scheduledItemId, slotsToCreate, weekdaysToCreate } from './schedule'
 import type { Activity, Automation, AutomationAction, Board, CalEvent, CellValue, Column, Doc, Docs, Group, Item, Kind, Kpi, Label, User, View, Workspace } from './types'
 import { exampleKpi, newKpi } from './kpi'
 import { COLORS, COLOR_LIST, DEMO_USERS, TEMPLATES, dayOffset, priorityLabels, statusLabels, today, uid } from './seed'
@@ -122,11 +122,12 @@ export function remove(kind: Kind, id: string) {
 
 export async function init(adapter: Adapter, meId: string) {
   const snap = await adapter.load()
+  for (const it of Object.values(snap.item)) snap.item[it.id] = cleanDates(it, snap.board[it.boardId]?.columns)
   set({ ...snap, adapter, meId, ready: true })
   adapter.subscribe(({ kind, id, doc }) =>
     set((s) => {
       const next = { ...s[kind] } as Record<string, unknown>
-      if (doc) next[id] = doc
+      if (doc) next[id] = kind === 'item' ? cleanDates(doc as Item, s.board[(doc as Item).boardId]?.columns) : doc
       else delete next[id]
       return { [kind]: next } as Partial<State>
     }),
@@ -452,6 +453,7 @@ export function setValue(itemId: string, colId: string, value: CellValue) {
   if (!item) return
   const b = get().board[item.boardId]
   const col = b?.columns.find((c) => c.id === colId)
+  if (col && !okDate(col.type, value)) return // e.g. "20261-10-22" while a year is still being typed
   const prev = item.values[colId]
   if (canEdit()) remember({ itemId, colId, prev, label: `${col?.title ?? 'edit'} on “${item.name}”` })
   const next: Item = { ...item, values: { ...item.values, [colId]: value }, updatedAt: Date.now(), updatedBy: get().meId }

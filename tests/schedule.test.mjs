@@ -1,7 +1,25 @@
 // Run: node --test tests/schedule.test.mjs  (Node 23.6+ strips the .ts types itself)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { scheduledItemId, slotsToCreate, weekdaysToCreate } from '../src/lib/schedule.ts'
+import { cleanDates, isDay, okDate, scheduledItemId, slotsToCreate, weekdaysToCreate } from '../src/lib/schedule.ts'
+
+test('a half-typed or impossible date is never a day', () => {
+  assert.equal(isDay('2026-12-04'), true)
+  for (const bad of ['20261-10-22', '2026-02-30', '2026-13-01', '0-1-1', 'soon', 20261022, null]) assert.equal(isDay(bad), false, String(bad))
+  assert.equal(okDate('date', null), true)
+  assert.equal(okDate('timeline', { start: '2026-12-01', end: '20261-12-04' }), false)
+  assert.equal(okDate('timeline', { start: '', end: '2026-12-04' }), true)
+  assert.equal(okDate('text', '20261-10-22'), true) // only date columns are checked
+})
+
+test('cleanDates drops only the unreadable date cells', () => {
+  const cols = [{ id: 'd', type: 'date' }, { id: 't', type: 'timeline' }, { id: 'x', type: 'text' }]
+  const item = { id: 'i', values: { d: '20261-10-22', t: { start: '2026-12-01', end: '2026-12-04' }, x: '20261-10-22' } }
+  assert.deepEqual(cleanDates(item, cols).values, { t: { start: '2026-12-01', end: '2026-12-04' }, x: '20261-10-22' })
+  const ok = { id: 'j', values: { d: '2026-12-04' } }
+  assert.equal(cleanDates(ok, cols), ok) // untouched items keep their identity
+  assert.equal(cleanDates(item), item) // no board loaded yet: nothing to check against
+})
 
 test('a weekday rule fills the rest of this week, or next week at the weekend', () => {
   assert.deepEqual(weekdaysToCreate(new Date(2026, 10, 25, 9)), { period: 'wd:2026-11-23', days: ['2026-11-25', '2026-11-26', '2026-11-27'] })
