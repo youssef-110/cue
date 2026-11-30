@@ -5,7 +5,6 @@ import {
   connectFirestoreEmulator,
   deleteDoc,
   doc as fsDoc,
-  getDocs,
   initializeFirestore,
   limit,
   onSnapshot,
@@ -28,6 +27,7 @@ export interface Adapter {
   load(): Promise<Snapshot>
   put<K extends Kind>(kind: K, doc: Docs[K]): void
   remove(kind: Kind, id: string): void
+  /** Changes after load(); call once load() has resolved. */
   subscribe(cb: (c: RemoteChange) => void): () => void
 }
 
@@ -127,17 +127,53 @@ export function cloudAdapter(fs: Firestore, uid: string, admin = false): Adapter
       if (kind === 'notification') return [kind, query(c, where('userId', '==', uid))]
       return [kind, query(c, ...mine)]
     })
+  // One listener per kind serves the first load and every later change. A getDocs load plus
+  // listeners read each document twice; listeners alone also resume from the local cache,
+  // and a resumed listener is billed only for documents that changed.
+  let offs: (() => void)[] = []
+  let sink: ((c: RemoteChange) => void) | null = null
+  const queue: RemoteChange[] = []
   return {
     mode: 'cloud',
-    async load() {
+    load() {
       const snap = emptySnapshot()
-      await Promise.all(
-        queries().map(async ([kind, q]) => {
-          const res = await getDocs(q)
-          res.forEach((d) => ((snap[kind] as Record<string, unknown>)[d.id] = d.data()))
-        }),
-      )
-      return snap
+      const synced = new Set<Kind>()
+      const seen = new Set<Kind>()
+      let loaded = false
+      let patient = true
+      return new Promise<Snapshot>((resolve, reject) => {
+        // server-confirmed data, like getDocs; offline, settle for the cache after a while, as getDocs does
+        const done = () => {
+          if (loaded || !KINDS.every((k) => synced.has(k) || (!patient && seen.has(k)))) return
+          loaded = true
+          resolve(snap)
+        }
+        setTimeout(() => ((patient = false), done()), 12_000)
+        offs = queries().map(([kind, q]) =>
+          onSnapshot(
+            q,
+            { includeMetadataChanges: true }, // needed to hear when cached results are confirmed by the server
+            (res) => {
+              for (const ch of res.docChanges()) {
+                const c: RemoteChange = { kind, id: ch.doc.id, doc: ch.type === 'removed' ? null : (ch.doc.data() as Docs[Kind]) }
+                if (!loaded) {
+                  if (c.doc) (snap[kind] as Record<string, unknown>)[c.id] = c.doc
+                  else delete snap[kind][c.id]
+                } else if (sink) sink(c)
+                else queue.push(c)
+              }
+              seen.add(kind)
+              if (!res.metadata.fromCache) synced.add(kind)
+              done()
+            },
+            (e) => {
+              if (loaded) return report(e)
+              offs.forEach((off) => off())
+              reject(e)
+            },
+          ),
+        )
+      })
     },
     put(kind, doc) {
       setDoc(fsDoc(fs, kind, doc.id), doc).catch(report)
@@ -146,16 +182,8 @@ export function cloudAdapter(fs: Firestore, uid: string, admin = false): Adapter
       deleteDoc(fsDoc(fs, kind, id)).catch(report)
     },
     subscribe(cb) {
-      const offs = queries().map(([kind, q]) =>
-        onSnapshot(
-          q,
-          (res) =>
-            res.docChanges().forEach((ch) =>
-              cb({ kind, id: ch.doc.id, doc: ch.type === 'removed' ? null : (ch.doc.data() as Docs[Kind]) }),
-            ),
-          report,
-        ),
-      )
+      sink = cb
+      queue.splice(0).forEach(cb)
       return () => offs.forEach((off) => off())
     },
   }
