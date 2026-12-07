@@ -4,8 +4,10 @@ import { Toaster, toast } from 'sonner'
 import { useShallow } from 'zustand/react/shallow'
 import { checkDateAutomations, init, openItem, setNotifyHook, setPalette, setTheme, undo, useStore } from './lib/store'
 import { onAuthStateChanged, signOut } from 'firebase/auth'
+import { disableNetwork, enableNetwork } from 'firebase/firestore'
 import { auth, cloudAdapter, db, localAdapter } from './lib/sync'
 import { checkAccess, emailNotifications, watchMyMembership } from './lib/team'
+import { pauseWhenAway } from './lib/away'
 import { Sidebar } from './components/Sidebar'
 import { ItemPanel } from './components/ItemPanel'
 import { CommandPalette } from './components/CommandPalette'
@@ -55,8 +57,10 @@ export default function App() {
         if (!useStore.getState().ready) await init(cloudAdapter(db!, u.uid, access.member.role === 'admin'), u.uid)
         setNotifyHook((ids) => void emailNotifications(ids).catch(() => undefined)) // best effort: in-app inbox is the source of truth
         setSession('in')
+        // nobody looking: stop syncing (an unattended tab once used up a day's free reads)
+        const away = pauseWhenAway({ pause: () => disableNetwork(db!), resume: () => enableNetwork(db!) })
         // role changes by an admin apply live; removal signs this person out
-        unwatch = watchMyMembership(u.uid, (m) => {
+        const watch = watchMyMembership(u.uid, (m) => {
           if (!m) return void signOut(auth!).then(() => location.reload())
           if (m.role === useStore.getState().role) return
           // admins load every board; others only boards shared with them, so a switch needs a fresh load
@@ -64,6 +68,7 @@ export default function App() {
           useStore.setState({ isAdmin: m.role === 'admin', role: m.role })
           toast(`Your role is now ${ROLE_LABEL[m.role]}`)
         })
+        unwatch = () => (away(), watch())
       } catch (e) {
         toast.error('Could not load your team data: ' + (e as Error).message)
       }
