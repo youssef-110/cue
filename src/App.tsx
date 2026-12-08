@@ -8,6 +8,7 @@ import { disableNetwork, enableNetwork } from 'firebase/firestore'
 import { auth, cloudAdapter, db, localAdapter } from './lib/sync'
 import { checkAccess, emailNotifications, watchMyMembership } from './lib/team'
 import { pauseWhenAway } from './lib/away'
+import { liveBuild, reloadWhenStale } from './lib/fresh'
 import { Sidebar } from './components/Sidebar'
 import { ItemPanel } from './components/ItemPanel'
 import { CommandPalette } from './components/CommandPalette'
@@ -38,6 +39,9 @@ export default function App() {
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
   }, [theme])
+
+  // tabs open for days pick up new builds (sync fixes only help once every tab runs them)
+  useEffect(() => (import.meta.env.PROD ? reloadWhenStale(import.meta.env.VITE_BUILD, liveBuild, () => location.reload()) : undefined), [])
 
   // connect storage: local mode, or Firebase sign-in -> team check -> live sync
   useEffect(() => {
