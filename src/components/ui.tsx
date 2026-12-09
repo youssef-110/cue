@@ -190,30 +190,36 @@ export function Button({
 }
 
 /** Inline-editable text that commits on blur / Enter. */
-export function EditableText({ value, onCommit, className, placeholder }: { value: string; onCommit: (v: string) => void; className?: string; placeholder?: string }) {
+/** `wrap`: show the whole text on several lines, and edit it in a box that grows with it. */
+export function EditableText({ value, onCommit, className, placeholder, wrap }: { value: string; onCommit: (v: string) => void; className?: string; placeholder?: string; wrap?: boolean }) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(value)
   useEffect(() => setDraft(value), [value])
   if (!editing)
     return (
-      <span onClick={() => setEditing(true)} className={cx('-mx-1 cursor-text truncate rounded-sm px-1 transition-shadow hover:ring-1 hover:ring-line-strong', className)}>
+      <span onClick={() => setEditing(true)} className={cx('-mx-1 cursor-text rounded-sm px-1 transition-shadow hover:ring-1 hover:ring-line-strong', wrap ? 'whitespace-normal break-words' : 'truncate', className)}>
         {value || <span className="opacity-60">{placeholder}</span>}
       </span>
     )
-  return (
-    <input
-      autoFocus
-      value={draft}
-      onChange={(e) => setDraft(e.target.value)}
-      onFocus={(e) => e.target.select()}
-      onBlur={() => (setEditing(false), draft.trim() && onCommit(draft.trim()))}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') e.currentTarget.blur()
-        if (e.key === 'Escape') (setDraft(value), setEditing(false))
-      }}
-      className={cx('-mx-1 min-w-0 rounded-sm bg-panel px-1 text-fg outline-none ring-2 ring-accent', className)}
-    />
-  )
+  const field = {
+    autoFocus: true,
+    value: draft,
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setDraft(e.target.value.replace(/\s*\n\s*/g, ' ')),
+    onFocus: (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => e.target.select(),
+    onBlur: () => {
+      setEditing(false)
+      const v = draft.trim()
+      // a field with a placeholder is optional, so it may be cleared
+      if ((v || placeholder) && v !== value) onCommit(v)
+    },
+    onKeyDown: (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      if (e.key === 'Enter') (e.preventDefault(), e.currentTarget.blur())
+      if (e.key === 'Escape') (setDraft(value), setEditing(false))
+    },
+    className: cx('-mx-1 min-w-0 rounded-sm bg-panel px-1 text-fg outline-none ring-2 ring-accent', className),
+  }
+  // shortcut: field-sizing grows the box in Chromium and Safari; Firefox shows one row that scrolls. Add a JS autosize if Firefox users complain.
+  return wrap ? <textarea rows={1} {...field} className={cx(field.className, 'block w-full resize-none [field-sizing:content]')} /> : <input {...field} />
 }
 
 /** Small solid tag for a status / priority label; empty = dashed outline. */

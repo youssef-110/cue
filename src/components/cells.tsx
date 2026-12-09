@@ -201,7 +201,8 @@ export function Timetable({ value, late, today }: { value: string; late?: number
   const small = cx('font-mono text-[11px] font-medium uppercase tracking-[0.04em]', late ? 'text-alert' : 'text-faint')
   return (
     <span className="flex min-w-0 items-baseline gap-1.5 whitespace-nowrap">
-      <span className={small}>{format(d, 'EEE')}</span>
+      {/* in a narrow date cell (an @container) the weekday makes room for the badge */}
+      <span className={cx(small, (!!late || today) && '@max-[9rem]:hidden')}>{format(d, 'EEE')}</span>
       <span className={cx('font-mono text-[16px] font-semibold leading-none tracking-[-0.01em]', late ? 'text-alert' : 'text-fg')}>{format(d, 'dd')}</span>
       <span className={small}>{format(d, isThisYear(d) ? 'MMM' : "MMM ''yy")}</span>
       {!!late && <span className="self-center rounded-sm bg-alert px-1 py-[3px] font-mono text-[10.5px] font-semibold leading-none text-white">+{late}d</span>}
@@ -218,7 +219,7 @@ export function DateCell({ board, col, item }: { board: Board; col: Column; item
   return (
     <PopCell
       width={232}
-      className="flex items-center px-3 hover:bg-hover"
+      className="@container flex items-center overflow-hidden px-3 hover:bg-hover"
       pop={(close) => (
         <div className="space-y-2 p-1">
           <input

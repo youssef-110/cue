@@ -1,7 +1,7 @@
 // Run: node --test tests/markdown.test.mjs  (Node 23.6+ strips the .ts types itself)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parseInline, parseMarkdown, toggleCheck } from '../src/lib/markdown.ts'
+import { mentions, parseInline, parseMarkdown, toggleCheck } from '../src/lib/markdown.ts'
 
 test('only http(s) links become links', () => {
   assert.deepEqual(parseInline('[a](https://x.io)'), [{ t: 'link', href: 'https://x.io', c: [{ t: 'text', v: 'a' }] }])
@@ -32,4 +32,14 @@ test('blocks: headings, lists, checklists, code', () => {
   assert.deepEqual(b[3], { t: 'code', v: '<b>x</b>' })
   assert.equal(toggleCheck(md, 1).split('\n')[1], '- [x] todo')
   assert.equal(toggleCheck(md, 2).split('\n')[2], '- [ ] done')
+})
+
+test('mentions match the whole first name, any case, and not a longer name', () => {
+  assert.equal(mentions('thanks @Ava, done', { name: 'Ava Chen' }), true)
+  assert.equal(mentions('@ava please check', { name: 'Ava Chen' }), true)
+  assert.equal(mentions('@Avalon please check', { name: 'Ava Chen' }), false)
+  assert.equal(mentions('@Zoë!', { name: 'Zoë Park' }), true)
+  assert.equal(mentions('mail a.b@ava', { name: '' }), false)
+  assert.equal(mentions('@J.R look', { name: 'J.R Smith' }), true)
+  assert.equal(mentions('@JxR look', { name: 'J.R Smith' }), false)
 })

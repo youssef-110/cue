@@ -5,6 +5,7 @@ import { startOfWeek } from 'date-fns'
 import { cleanDates, iso, okDate, scheduledItemId, slotsToCreate, weekdaysToCreate } from './schedule'
 import type { Activity, Automation, AutomationAction, Board, CalEvent, CellValue, Column, Doc, Docs, Group, Item, Kind, Kpi, Label, User, View, Workspace } from './types'
 import { cleanKpi, exampleKpi, newKpi } from './kpi'
+import { mentions } from './markdown'
 import { COLORS, COLOR_LIST, DEMO_USERS, TEMPLATES, dayOffset, priorityLabels, statusLabels, today, uid } from './seed'
 
 export type Route =
@@ -191,7 +192,7 @@ function log(boardId: string, text: string, itemId?: string) {
   put('activity', a)
 }
 export function notify(userId: string, text: string, boardId?: string, itemId?: string) {
-  if (!userId || userId === get().meId) return
+  if (!userId || userId === get().meId || get().user[userId]?.removedAt) return // removed logins can't read them
   if (!canSeeBoard(boardId, userId)) return // never leak a private board's items
   const id = uid('n_')
   put('notification', { id, userId, actorId: get().meId, text, boardId, itemId, read: false, at: Date.now() })
@@ -285,6 +286,15 @@ export function duplicateBoard(id: string) {
   const copy: Board = { ...structuredClone(b), id: uid('b_'), name: b.name + ' (copy)', createdAt: Date.now(), createdBy: get().meId, order: Date.now() }
   copy.groups = copy.groups.map((g) => ({ ...g, id: groupMap.get(g.id)! }))
   copy.views = copy.views.map((v) => ({ ...v, id: uid('v_') }))
+  // recurring items are named after their rule's id, so the copy's rules need ids of their own; group targets follow the copy
+  const g2 = (id: string) => groupMap.get(id) ?? id
+  copy.automations = copy.automations.map((a) => ({
+    ...a,
+    id: uid('au_'),
+    lastPeriod: undefined,
+    trigger: a.trigger.kind === 'recurring' ? { ...a.trigger, groupId: g2(a.trigger.groupId) } : a.trigger,
+    action: a.action.kind === 'move_to_group' ? { ...a.action, groupId: g2(a.action.groupId) } : a.action,
+  }))
   put('board', copy)
   const itemMap = new Map<string, string>()
   boardItems(id).forEach((i) => itemMap.set(i.id, uid('i_')))
@@ -464,6 +474,8 @@ export function setValue(itemId: string, colId: string, value: CellValue) {
   const col = b?.columns.find((c) => c.id === colId)
   if (col && !okDate(col.type, value)) return // e.g. "20261-10-22" while a year is still being typed
   const prev = item.values[colId]
+  // unchanged (e.g. clicking into a cell and out): no write, undo step, log or automation
+  if (JSON.stringify(prev ?? '') === JSON.stringify(value ?? '')) return
   if (canEdit()) remember({ itemId, colId, prev, label: `${col?.title ?? 'edit'} on “${item.name}”` })
   const next: Item = { ...item, values: { ...item.values, [colId]: value }, updatedAt: Date.now(), updatedBy: get().meId }
   put('item', next)
@@ -532,7 +544,7 @@ export function addUpdate(itemId: string, body: string, parentId?: string) {
   // notify subscribers, everyone assigned and mentioned teammates (@First); notify() skips the author
   const b = get().board[item.boardId]
   const to = new Set([...subscribersOf(b, item), ...assigneesOf(b, item)])
-  Object.values(get().user).forEach((u) => body.includes('@' + u.name.split(' ')[0]) && to.add(u.id))
+  Object.values(get().user).forEach((u) => mentions(body, u) && to.add(u.id))
   const parent = parentId && get().update[parentId]
   if (parent) to.add(parent.authorId)
   to.forEach((u) => notify(u, `${parent ? 'replied to an update' : 'wrote an update'} on “${item.name}”`, b.id, itemId))
@@ -602,6 +614,8 @@ function fire(b: Board, a: Automation, itemId: string) {
 function applyAction(b: Board, act: AutomationAction, cur: Item) {
   switch (act.kind) {
     case 'move_to_group':
+      // a deleted or trashed group would hide the item (and trash would later delete it for good)
+      if (!b.groups.some((g) => g.id === act.groupId && isLive(g))) return
       return moveItem(cur.id, act.groupId, Date.now())
     case 'set_status':
       return setValue(cur.id, act.columnId, act.labelId)
