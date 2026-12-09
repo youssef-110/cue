@@ -150,7 +150,15 @@ const app: ExportedHandler<OAuthEnv> = {
       if (r.ok && body.op === 'kick') {
         // signed out everywhere means Claude too: drop every connection this person made
         const uid = String(body.uid ?? '')
-        for (const g of (await env.OAUTH_PROVIDER.listUserGrants(uid)).items) await env.OAUTH_PROVIDER.revokeGrant(g.id, uid)
+        const ids: string[] = []
+        let cursor: string | undefined
+        if (uid)
+          do {
+            const page = await env.OAUTH_PROVIDER.listUserGrants(uid, { cursor })
+            ids.push(...page.items.map((g) => g.id))
+            cursor = page.cursor
+          } while (cursor) // every page first: revoking while paging could skip some
+        for (const id of ids) await env.OAUTH_PROVIDER.revokeGrant(id, uid)
       }
       return json(r, r.ok ? 200 : r.code)
     }
