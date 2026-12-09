@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { formatDistanceToNow } from 'date-fns'
 import { Copy, Heart, MessageCircle, MoreHorizontal, Reply, Send, Trash2, X, Plus, Archive, Bell, BellOff, RotateCcw } from 'lucide-react'
-import { addItem, addUpdate, archiveItems, deleteItems, duplicateItem, isLive, openItem, remove, renameItem, restoreItems, subscribersOf, toggleLike, toggleSubscribe, useCanEdit, useStore, wantActivity } from '../lib/store'
+import { addItem, addUpdate, archiveItems, deleteItems, duplicateItem, isLive, openItem, remove, renameItem, restoreItems, setValue, subscribersOf, toggleLike, toggleSubscribe, useCanEdit, useStore, wantActivity } from '../lib/store'
 import { Avatar, Button, EditableText, MenuItem, Popover, cx } from './ui'
 import { Cell } from './cells'
 import { COLUMN_TYPES } from './columnTypes'
@@ -142,7 +142,7 @@ function PanelBody({ itemId }: { itemId: string }) {
         </div>
         <div className="mt-3">
           {editable ? (
-            <EditableText value={item.name} onCommit={(n) => renameItem(item.id, n)} className="caps block text-[32px] font-bold leading-[1.05] tracking-[0.02em]" />
+            <EditableText wrap value={item.name} onCommit={(n) => renameItem(item.id, n)} className="caps block text-[32px] font-bold leading-[1.05] tracking-[0.02em]" />
           ) : (
             <h2 className="caps text-[32px] font-bold leading-[1.05] tracking-[0.02em]">{item.name}</h2>
           )}
@@ -172,11 +172,18 @@ function PanelBody({ itemId }: { itemId: string }) {
                     {T && <T.icon className="size-3.5 shrink-0" />}
                     <span className="truncate">{c.title}</span>
                   </span>
-                  <div className="h-10 overflow-hidden border-l border-line">
-                    <div inert={!editable} className="h-full">
-                      <Cell board={board} col={c} item={item} groupColor={group?.color ?? '#121212'} />
+                  {c.type === 'text' ? (
+                    // the panel is where a long text is read, so it wraps here instead of being cut off as in the table
+                    <div inert={!editable} className="min-h-10 border-l border-line px-3 py-2.5 text-[13.5px] leading-snug">
+                      <EditableText wrap placeholder="—" value={String(item.values[c.id] ?? '')} onCommit={(v) => setValue(item.id, c.id, v)} className="block" />
                     </div>
-                  </div>
+                  ) : (
+                    <div className="h-10 overflow-hidden border-l border-line">
+                      <div inert={!editable} className="h-full">
+                        <Cell board={board} col={c} item={item} groupColor={group?.color ?? '#121212'} />
+                      </div>
+                    </div>
+                  )}
                 </div>
               )
             })}

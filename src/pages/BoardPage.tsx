@@ -227,10 +227,11 @@ export function BoardPage({ boardId, viewId }: { boardId: string; viewId?: strin
         </div>
         {editable ? (
           <EditableText
+            wrap
             value={board.description ?? ''}
             placeholder="Add a board description"
             onCommit={(description) => updateBoard(board.id, { description })}
-            className="mt-0.5 inline-block max-w-full !whitespace-normal break-words text-[14px] text-on-signal/80 hover:ring-on-signal/40 sm:max-w-[72ch]"
+            className="mt-0.5 inline-block max-w-full text-[14px] text-on-signal/80 hover:ring-on-signal/40 sm:max-w-[72ch]"
           />
         ) : (
           board.description && <p className="mt-0.5 max-w-full break-words text-[14px] text-on-signal/80 sm:max-w-[72ch]">{board.description}</p>
