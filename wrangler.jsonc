@@ -1,10 +1,11 @@
 // Cue on the DeepEcho Cloudflare account: static files only (dist/), data stays in Firebase.
+// No custom domain on purpose: served at the account's workers.dev address.
 // Deploy: npm run deploy:cf  (wrangler logged in as a DeepEcho account member)
 {
   "name": "cue",
   "account_id": "2348085cd719a2359a89f655d90c09cb",
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./dist" },
-  "workers_dev": false,
-  "routes": [{ "pattern": "cue.deepecho.eu", "custom_domain": true }]
+  "workers_dev": true,
+  "preview_urls": false
 }
