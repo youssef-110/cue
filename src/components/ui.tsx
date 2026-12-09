@@ -197,7 +197,12 @@ export function EditableText({ value, onCommit, className, placeholder, wrap }: 
   useEffect(() => setDraft(value), [value])
   if (!editing)
     return (
-      <span onClick={() => setEditing(true)} className={cx('-mx-1 cursor-text rounded-sm px-1 transition-shadow hover:ring-1 hover:ring-line-strong', wrap ? 'whitespace-normal break-words' : 'truncate', className)}>
+      <span
+        role="button"
+        tabIndex={0}
+        onClick={() => setEditing(true)}
+        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setEditing(true))}
+        className={cx('-mx-1 cursor-text rounded-sm px-1 transition-shadow hover:ring-1 hover:ring-line-strong', wrap ? 'whitespace-normal break-words' : 'truncate', className)}>
         {value || <span className="opacity-60">{placeholder}</span>}
       </span>
     )
@@ -211,9 +216,10 @@ export function EditableText({ value, onCommit, className, placeholder, wrap }: 
       const v = draft.trim()
       // a field with a placeholder is optional, so it may be cleared
       if ((v || placeholder) && v !== value) onCommit(v)
+      else setDraft(value) // a refused or unchanged edit must not leave its draft for the next one
     },
     onKeyDown: (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      if (e.key === 'Enter') (e.preventDefault(), e.currentTarget.blur())
+      if (e.key === 'Enter' && !e.nativeEvent.isComposing) (e.preventDefault(), e.currentTarget.blur())
       if (e.key === 'Escape') (setDraft(value), setEditing(false))
     },
     className: cx('-mx-1 min-w-0 rounded-sm bg-panel px-1 text-fg outline-none ring-2 ring-accent', className),

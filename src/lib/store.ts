@@ -286,12 +286,12 @@ export function duplicateBoard(id: string) {
   const copy: Board = { ...structuredClone(b), id: uid('b_'), name: b.name + ' (copy)', createdAt: Date.now(), createdBy: get().meId, order: Date.now() }
   copy.groups = copy.groups.map((g) => ({ ...g, id: groupMap.get(g.id)! }))
   copy.views = copy.views.map((v) => ({ ...v, id: uid('v_') }))
-  // recurring items are named after their rule's id, so the copy's rules need ids of their own; group targets follow the copy
+  // recurring items are named after their rule's id, so the copy's rules need ids of their own; group targets follow the copy.
+  // lastPeriod stays: this period's recurring items are copied below, so the copy's rule must not make them again
   const g2 = (id: string) => groupMap.get(id) ?? id
   copy.automations = copy.automations.map((a) => ({
     ...a,
     id: uid('au_'),
-    lastPeriod: undefined,
     trigger: a.trigger.kind === 'recurring' ? { ...a.trigger, groupId: g2(a.trigger.groupId) } : a.trigger,
     action: a.action.kind === 'move_to_group' ? { ...a.action, groupId: g2(a.action.groupId) } : a.action,
   }))

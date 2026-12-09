@@ -88,8 +88,8 @@ export const toggleCheck = (src: string, line: number) =>
     .map((l, i) => (i === line ? l.replace(/\[([ xX])\]/, (_, c: string) => (c === ' ' ? '[x]' : '[ ]')) : l))
     .join('\n')
 
-/** Whether an update mentions this person: "@Ava" does, "@Avalon" doesn't (the @ picker inserts the first name). */
+/** Whether an update mentions this person: "@Ava" does, "@Avalon" and "bob@ava.io" don't (the @ picker inserts the first name). */
 export function mentions(body: string, u: { name: string }) {
   const first = u.name.trim().split(/\s+/)[0]
-  return !!first && new RegExp('@' + first.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}_])', 'iu').test(body)
+  return !!first && new RegExp('(?<![\\p{L}\\p{N}_.])@' + first.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{M}\\p{N}_-])', 'iu').test(body)
 }
