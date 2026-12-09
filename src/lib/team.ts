@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { collection, doc, getDoc, onSnapshot, updateDoc, writeBatch } from 'firebase/firestore'
-import { auth, db } from './sync'
+import { auth } from './sync'
+import { cloud } from './cloud'
 
-// Team members live in `members/{auth uid}`; Firestore rules enforce access.
+// Team members live on Cue's Cloudflare backend (worker/team.ts), which enforces access.
 // Accounts are username + password. Firebase Auth needs an email, so each
 // username maps to `<username>@cue.invalid` (a reserved domain: no mail is ever sent).
 export type Role = 'admin' | 'member' | 'viewer'
@@ -28,63 +28,41 @@ export const loginFor = (id: string) => (id.includes('@') ? id.trim().toLowerCas
 /** A login that can receive mail (Firebase can send it a reset link); username logins live on the reserved domain. */
 export const hasRealEmail = (email?: string | null) => !!email && !email.endsWith('@' + LOGIN_DOMAIN)
 
-export type Access = { kind: 'member'; member: Member } | { kind: 'claim' } | { kind: 'denied' }
+/** The owner login (set on the server) claims an empty workspace once and becomes admin. */
+export const claimWorkspace = (name: string) => cloud()!.call('claim', { name })
 
-/** Is the signed-in account on the team? 'claim' = brand-new workspace, owner not set up yet. */
-export async function checkAccess(): Promise<Access> {
-  const u = auth?.currentUser
-  if (!db || !u) return { kind: 'denied' }
-  try {
-    const m = await getDoc(doc(db, 'members', u.uid))
-    if (m.exists()) return { kind: 'member', member: m.data() as Member }
-  } catch {
-    // not a member: rules deny the read
-  }
-  const setup = await getDoc(doc(db, 'meta', 'setup'))
-  return setup.exists() ? { kind: 'denied' } : { kind: 'claim' }
-}
-
-/** The owner login baked into the deployed rules claims an empty workspace once and becomes admin. */
-export async function claimWorkspace(name: string) {
-  const u = auth!.currentUser!
-  const b = writeBatch(db!)
-  const member: Member = { uid: u.uid, username: usernameOf(u.email), name, role: 'admin', addedBy: u.uid, addedAt: Date.now() }
-  b.set(doc(db!, 'members', u.uid), member)
-  b.set(doc(db!, 'meta', 'setup'), { at: Date.now() })
-  await b.commit()
-}
-
+const sorted = () => [...(cloud()?.members.values() ?? [])].sort((a, b) => a.addedAt - b.addedAt)
 export function useMembers() {
-  const [list, setList] = useState<Member[]>([])
-  useEffect(() => {
-    if (!db) return
-    return onSnapshot(collection(db, 'members'), (s) => setList(s.docs.map((d) => d.data() as Member).sort((a, b) => a.addedAt - b.addedAt)))
-  }, [])
+  const [list, setList] = useState<Member[]>(sorted)
+  useEffect(() => cloud()?.onMembers(() => setList(sorted())), [])
   return list
 }
-
-/** Live view of my own membership: role changes apply at once, removal signs me out (cb gets null). */
-export const watchMyMembership = (uid: string, cb: (m: Member | null) => void) =>
-  onSnapshot(
-    doc(db!, 'members', uid),
-    (s) => cb(s.exists() ? (s.data() as Member) : null),
-    (e) => e.code === 'permission-denied' && cb(null), // other errors are transient: keep the session
-  )
 
 /** Ask the team server to email these notifications (it checks each recipient's settings). */
 export const emailNotifications = (ids: string[]) => (ids.length ? call<{ sent: number }>({ action: 'notify', ids }) : Promise.resolve({ sent: 0 }))
 export const sendTestEmail = () => call<{ to: string }>({ action: 'test' })
 /** Connect an email: the server mails a 6-digit code, then confirms it. */
 export const startEmail = (email: string) => call<{ ok: true }>({ action: 'email-start', email })
-export const confirmEmail = (code: string) => call<{ email: string }>({ action: 'email-confirm', code })
-export const disconnectEmail = () => call<{ ok: true }>({ action: 'email-remove' })
+export const confirmEmail = (code: string) => cloud()!.call<{ email: string }>('emailConfirm', { code })
+export const disconnectEmail = () => cloud()!.call('emailRemove')
 /** Restamp a board and everything on it with new readers (server side, so nothing is missed). */
-export const saveBoardAccess = (boardId: string, readers: string[]) => call({ action: 'access', boardId, readers })
+export const saveBoardAccess = (boardId: string, readers: string[]) => cloud()!.call('access', { boardId, readers })
 
-export const clearPasswordFlag = () => updateDoc(doc(db!, 'members', auth!.currentUser!.uid), { mustChangePassword: false })
+export const clearPasswordFlag = () => cloud()!.call('clearFlag')
 
 // ---------- admin server (creates accounts, resets passwords) ----------
 const API = (import.meta.env.VITE_ADMIN_API as string | undefined) ?? '/api/team'
+
+/** "Forgot password": the server finds the login's real address (by username or email) and Firebase mails a link. */
+export async function forgotPassword(id: string) {
+  const res = await fetch('/api/forgot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) })
+  if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? 'Could not send the link. Try again.')
+}
+/** A username whose login moved to a real email: the server gives the address back to someone who knows the password. */
+export async function resolveLogin(username: string, password: string) {
+  const res = await fetch('/api/resolve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) })
+  return res.ok ? ((await res.json()) as { email: string }).email : null
+}
 
 async function call<T>(body: Record<string, unknown>): Promise<T> {
   const token = await auth!.currentUser!.getIdToken()
@@ -102,7 +80,7 @@ async function call<T>(body: Record<string, unknown>): Promise<T> {
 
 export const createAccount = (p: { username: string; name: string; password: string; role: Role }) => call<{ uid: string }>({ action: 'create', ...p })
 export const resetPassword = (uid: string, password: string) => call<{ ok: true }>({ action: 'reset', uid, password })
-export const setRole = (uid: string, role: Role) => call<{ ok: true }>({ action: 'role', uid, role })
+export const setRole = (uid: string, role: Role) => cloud()!.call('role', { uid, role })
 export const removeAccount = (uid: string) => call<{ ok: true }>({ action: 'remove', uid })
 
 /** Temporary password: 16 random characters (~79 bits) in groups of 4, no look-alike characters. */

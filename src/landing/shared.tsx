@@ -13,9 +13,9 @@ export function Logo({ size = 28 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden>
       <rect width="32" height="32" rx="5" fill="#F6D11F" />
-      <path d="M22.4 9.6A9 9 0 1 0 22.4 22.4" fill="none" stroke="#121212" strokeWidth="4" />
-      <path d="M16 16h7.5" stroke="#121212" strokeWidth="2.4" />
-      <circle cx="16" cy="16" r="2.4" fill="#121212" />
+      <path d="M22.4 9.6A9 9 0 1 0 22.4 22.4" fill="none" stroke="#121211" strokeWidth="4" />
+      <path d="M16 16h7.5" stroke="#121211" strokeWidth="2.4" />
+      <circle cx="16" cy="16" r="2.4" fill="#121211" />
     </svg>
   )
 }
@@ -127,7 +127,7 @@ export function GitHubMark({ size = 16 }: { size?: number }) {
 /** Small solid label tag, the app's status grammar. */
 export function Tag({ color, ink, children }: { color: string; ink?: boolean; children: ReactNode }) {
   return (
-    <span className="caps inline-block rounded-sm px-1.5 pt-[3px] pb-[2px] text-[12px] leading-none font-semibold tracking-[0.08em]" style={{ background: color, color: ink ? '#121212' : '#ffffff' }}>
+    <span className="caps inline-block rounded-sm px-1.5 pt-[3px] pb-[2px] text-[12px] leading-none font-semibold tracking-[0.08em]" style={{ background: color, color: ink ? '#121211' : '#ffffff' }}>
       {children}
     </span>
   )

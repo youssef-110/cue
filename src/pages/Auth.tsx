@@ -3,9 +3,9 @@ import { motion } from 'motion/react'
 import { format } from 'date-fns'
 import { ArrowRight, Loader2 } from 'lucide-react'
 import { bootstrap, useStore } from '../lib/store'
-import { sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updatePassword } from 'firebase/auth'
+import { signInWithEmailAndPassword, signOut, updatePassword } from 'firebase/auth'
 import { auth } from '../lib/sync'
-import { EMAIL_RE, USERNAME_RE, claimWorkspace, clearPasswordFlag, loginFor, normalizeUsername, usernameOf } from '../lib/team'
+import { EMAIL_RE, USERNAME_RE, claimWorkspace, clearPasswordFlag, forgotPassword, loginFor, normalizeUsername, resolveLogin, usernameOf } from '../lib/team'
 import { COLOR_LIST, uid } from '../lib/seed'
 import { Button, Logo, cx } from '../components/ui'
 
@@ -123,21 +123,23 @@ export function SignIn() {
     try {
       await signInWithEmailAndPassword(auth, loginFor(u), password)
     } catch (e) {
-      setError(authMessage(e))
+      // a username whose login moved to a real email still signs in by username
+      const email = !u.includes('@') && (e as { code?: string }).code === 'auth/invalid-credential' ? await resolveLogin(u, password).catch(() => null) : null
+      if (email) await signInWithEmailAndPassword(auth, email, password).catch((e2) => setError(authMessage(e2)))
+      else setError(authMessage(e))
     }
     setBusy(false)
   }
   const sendReset = async () => {
-    const email = username.trim().toLowerCase()
-    if (!auth) return
-    if (!EMAIL_RE.test(email)) return setError('Type the email your login uses.')
+    const id = username.trim().toLowerCase()
+    if (id.includes('@') ? !EMAIL_RE.test(id) : !USERNAME_RE.test(id)) return setError('Type your username, or the email your login uses.')
     setError('')
     setBusy(true)
     try {
-      await sendPasswordResetEmail(auth, email, { url: location.href.split('#')[0] })
-      setSentTo(email)
+      await forgotPassword(id)
+      setSentTo(id)
     } catch (e) {
-      setError(authMessage(e))
+      setError((e as Error).message)
     }
     setBusy(false)
   }
@@ -146,13 +148,13 @@ export function SignIn() {
       <Title>{mode === 'forgot' ? 'Forgot password' : 'Sign in'}</Title>
       <Lead>
         {mode === 'forgot'
-          ? 'If your login uses an email, we send a link there to set a new password. Logins with only a username: your admin sets a new one from the Team screen.'
+          ? 'Type your username or email. If your login has an email address, we send a link there to set a new password. No email on your login? Your admin can set a new password from the Team screen.'
           : 'Use your username, or your email if your login has one.'}
       </Lead>
       {mode === 'forgot' &&
         (sentTo ? (
           <p role="status" className="rounded-md border border-line bg-panel-2 px-3 py-2.5 text-[13.5px] leading-snug">
-            If a login uses <b className="font-mono font-semibold">{sentTo}</b>, a link to set a new password is on its way. Check spam too; it comes from Firebase.
+            If <b className="font-mono font-semibold">{sentTo}</b> has an email address on its login, a link to set a new password is on its way. Check spam too.
           </p>
         ) : (
           <form
@@ -162,8 +164,8 @@ export function SignIn() {
               sendReset()
             }}
           >
-            <Field label="Email">
-              <input className={cx(input, 'font-mono')} type="email" required autoComplete="email" aria-label="Email" value={username} onChange={(e) => setUsername(e.target.value)} />
+            <Field label="Username or email">
+              <input className={cx(input, 'font-mono')} required autoComplete="username" autoCapitalize="none" spellCheck={false} aria-label="Username or email" value={username} onChange={(e) => setUsername(e.target.value)} />
             </Field>
             <ErrorLine text={error} />
             <Button variant="primary" disabled={busy} className={primaryCls}>
@@ -388,6 +390,63 @@ export function Onboarding({ localKey }: { localKey: string }) {
         </Button>
       </form>
       {!auth && <p className="mt-5 border-t border-line pt-4 text-[12.5px] text-faint">Local mode: data stays in this browser. Connect Firebase to share with your team.</p>}
+    </Shell>
+  )
+}
+
+/**
+ * Claude asked to connect (worker/index.ts sent the browser here from /authorize).
+ * Allow finishes the OAuth sign-in for this person; the connection acts as them, under their access.
+ */
+export function ConnectConsent() {
+  const q = new URLSearchParams(location.hash.slice(location.hash.indexOf('?') + 1))
+  const name = q.get('name') || 'An app'
+  const host = q.get('host') || ''
+  const domain = q.get('domain')
+  const [busy, setBusy] = useState('')
+  const [error, setError] = useState('')
+  const answer = async (allow: boolean) => {
+    setBusy(allow ? 'allow' : 'deny')
+    setError('')
+    try {
+      const token = allow ? await auth!.currentUser!.getIdToken() : undefined
+      const res = await fetch('/authorize', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ handle: q.get('handle'), allow, token }) })
+      const j = (await res.json().catch(() => ({}))) as { redirectTo?: string; error?: string }
+      if (!res.ok || !j.redirectTo) throw new Error(j.error ?? 'This request expired. Start connecting again from Claude.')
+      history.replaceState(null, '', location.pathname)
+      location.href = j.redirectTo
+    } catch (e) {
+      setError((e as Error).message)
+      setBusy('')
+    }
+  }
+  return (
+    <Shell>
+      <Title>Connect {name}</Title>
+      <Lead>
+        <b className="font-semibold text-fg">{name}</b> wants to use Cue as <Who />: read the boards you can see, add and update items, and comment. Its changes show under your name.
+      </Lead>
+      <dl className="mb-5 space-y-1.5 rounded-md border border-line bg-panel-2 px-3 py-2.5 text-[13px]">
+        <div className="flex gap-2">
+          <dt className="w-20 shrink-0 text-muted">Sends to</dt>
+          <dd className="min-w-0 break-all font-mono">{host}</dd>
+        </div>
+        <div className="flex gap-2">
+          <dt className="w-20 shrink-0 text-muted">App</dt>
+          <dd className="min-w-0">{domain ? <>published by <span className="font-mono">{domain}</span></> : 'named itself; Cue cannot check the name'}</dd>
+        </div>
+      </dl>
+      {q.get('local') && <p className="mb-4 text-[13px] text-alert">This hands access to a program on your computer. Allow only if you just started connecting from it.</p>}
+      <ErrorLine text={error} />
+      <div className="flex gap-2">
+        <Button variant="outline" className="h-10 flex-1" disabled={!!busy} onClick={() => answer(false)}>
+          {busy === 'deny' ? <Loader2 className="animate-spin" /> : 'Deny'}
+        </Button>
+        <Button variant="primary" className="h-10 flex-1 font-semibold" disabled={!!busy || !q.get('handle')} onClick={() => answer(true)}>
+          {busy === 'allow' ? <Loader2 className="animate-spin" /> : 'Allow'}
+        </Button>
+      </div>
+      <p className="mt-4 text-[12.5px] text-faint">Change your mind later under your name → Claude.</p>
     </Shell>
   )
 }

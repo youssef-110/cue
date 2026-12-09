@@ -28,8 +28,8 @@ export function WhatIs() {
       <SectionHead id="what" title="Built by the team that runs on it" />
       <div className="grid gap-x-12 gap-y-10 pt-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <p className="max-w-[34ch] text-[clamp(1.35rem,2.4vw,1.75rem)] leading-[1.32] font-medium text-pretty">
-          Cue is the work manager the Deep Echo team uses every day: tasks, sales leads and investor prep, each on its own board. Items carry typed columns, the same board opens in ten views, and small automations
-          handle the follow-ups. Free for every seat, open source under MIT, and closed to everyone outside the team.
+          Cue is the work manager the Deep Echo team uses every day: tasks, sales leads and investor prep, each on its own board. Items carry typed columns, the same board opens in several views, and small automations
+          handle the follow-ups. Open source under MIT, and closed to everyone outside the team.
         </p>
         <div>
           <h3 className="caps border-b-2 border-fg pb-2 text-[13px] font-semibold tracking-[0.14em]">Also on the line</h3>
@@ -50,11 +50,11 @@ export function WhatIs() {
 /* ───────────────────────── Views ───────────────────────── */
 
 const VIEWS: { name: string; text: string; mock: () => ReactNode }[] = [
-  { name: 'Table', text: 'Groups of items with typed cells you edit in place, as quickly as a spreadsheet. Deadlines read like departure times.', mock: TableMock },
+  { name: 'Table', text: 'Groups of items with typed cells you edit in place, as quickly as a spreadsheet.', mock: TableMock },
   { name: 'Kanban', text: 'Cards in status columns. Drag a card across and its status changes on every other view.', mock: KanbanMock },
   { name: 'Timeline', text: 'A Gantt chart of any timeline column, with dependencies drawn between items and a line for today.', mock: TimelineMock },
   { name: 'Calendar', text: 'Every dated item on a month grid, so the week ahead is one glance.', mock: CalendarMock },
-  { name: 'Dashboard', text: 'Counts and charts built from the board’s own data. A dashboard can also combine several boards.', mock: DashboardMock },
+  { name: 'Chart', text: 'Counts and charts built from the board’s own data. A dashboard combines several boards.', mock: DashboardMock },
   { name: 'Workload', text: 'Each person’s load per week against a capacity you set, so overbooking shows before it happens.', mock: WorkloadMock },
   { name: 'Docs', text: 'Written pages beside the boards for plans, briefs and notes, in markdown with checklists and links.', mock: DocsMock },
 ]
@@ -142,13 +142,13 @@ export function Automations() {
         <SectionHead id="automations" title="Service announcements" onInk>
           Automations listen for a status, any column, an assignment, a date or a schedule. Then they move, notify, assign, set a value, create on another board, archive or duplicate. No code.
         </SectionHead>
-        <div className="caps hidden grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-10 border-b border-[#3a3a36] py-3 text-[12px] font-semibold tracking-[0.14em] text-on-ink-muted md:grid">
+        <div className="caps hidden grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-10 border-b border-on-ink/25 py-3 text-[12px] font-semibold tracking-[0.14em] text-on-ink-muted md:grid">
           <span>When</span>
           <span>Then</span>
         </div>
         <ul>
           {ANNOUNCEMENTS.map(([when, then], i) => (
-            <li key={i} className="grid gap-x-10 gap-y-1.5 border-b border-[#2c2c29] py-4 text-[18px] leading-snug text-on-ink-muted md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-center md:py-5 md:text-[20px]">
+            <li key={i} className="grid gap-x-10 gap-y-1.5 border-b border-on-ink/15 py-4 text-[18px] leading-snug text-on-ink-muted md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-center md:py-5 md:text-[20px]">
               <span>{when}</span>
               <span className="flex items-center gap-2.5">
                 <ArrowRight className="size-4 shrink-0 text-signal" aria-hidden />
@@ -240,13 +240,30 @@ const COLUMNS: [string, ReactNode][] = [
   ],
   ['Last updated', <Mono>2h ago</Mono>],
   ['Item ID', <Mono>CUE-142</Mono>],
+  ['Hour', <Mono>14:30</Mono>],
+  ['Week', <Mono>W48 · 2026</Mono>],
+  ['Country', <span className="text-[14px]">Germany</span>],
+  [
+    'World clock',
+    <Mono>
+      <Muted>TOKYO</Muted> 22:40
+    </Mono>,
+  ],
+  [
+    'Colour',
+    <span className="flex items-center gap-1.5">
+      <span className="size-3 rounded-sm bg-fg" />
+      <Mono>#121211</Mono>
+    </span>,
+  ],
+  ['Button', <span className="rounded-sm border border-line-strong px-2 py-0.5 text-[12.5px] font-medium">Mark sent</span>],
 ]
 
 export function Columns() {
   return (
     <section aria-labelledby="columns" className={cx(WRAP, 'pt-28 sm:pt-36')}>
       <SectionHead id="columns" title={`${COLUMNS.length} column types`}>
-        From status and deadlines to formulas, time tracking and links between boards. Each type gets its own cell: tags look like tags, dates read like departure times.
+        From status and deadlines to formulas, time tracking and links between boards. Each type gets its own cell: tags look like tags, dates count the days left.
       </SectionHead>
       <ul className="grid md:grid-cols-2 md:gap-x-12">
         {COLUMNS.map(([name, sample]) => (
@@ -270,7 +287,7 @@ const RULES: [string, string][] = [
   ['Viewers can look, not touch', 'Give partners a viewer role to read boards without changing them.'],
   ['Rules, not just screens', 'Access is enforced by Firestore security rules on the backend, so a hidden button is never the only lock.'],
   ['Free tier, no surprises', 'It runs on Firebase’s free Spark plan. Files are kept as links, so there is no storage to pay for.'],
-  ['The code is public, the data never is', 'The team’s boards live in its own backend. Nothing from them goes into the repository.'],
+  ['Team data stays with the team', 'The team’s boards live in its own backend. Nothing from them goes into the repository.'],
 ]
 
 const STEPS: { title: string; text: ReactNode; code: string }[] = [
@@ -280,22 +297,23 @@ const STEPS: { title: string; text: ReactNode; code: string }[] = [
     code: 'git clone https://github.com/youssef-110/cue.git cue\ncd cue\nnpm install\nnpm run dev',
   },
   {
-    title: 'Connect your own Firebase',
-    text: 'Create a free Firebase project with Email/Password sign-in and Firestore, then paste its web config.',
+    title: 'Connect Firebase sign-in',
+    text: 'Create a free Firebase project with Email/Password sign-in and paste its web config. Firebase only handles logins; the boards live on Cloudflare.',
     code: '# .env.production\nVITE_FIREBASE_API_KEY=…\nVITE_FIREBASE_AUTH_DOMAIN=…\nVITE_FIREBASE_PROJECT_ID=…\nVITE_FIREBASE_APP_ID=…',
   },
   {
-    title: 'Deploy and hand out logins',
+    title: 'Deploy to Cloudflare',
     text: (
       <>
-        Deploy the rules with your owner username, build, and host it anywhere static. Create the owner login once, then everyone else’s from the Team screen. The{' '}
+        One Worker serves the app and keeps the team’s data in a Durable Object, on the free plan. Set the owner’s email, deploy, create the owner login once, then
+        everyone else’s from the Team screen. The{' '}
         <a href={`${REPO_URL}#readme`} className="text-accent underline decoration-accent/30 hover:decoration-accent">
           README
         </a>{' '}
-        covers the admin server.
+        covers the email server.
       </>
     ),
-    code: 'TIDELINE_OWNER_EMAIL=you@cue.invalid \\\n  npm run deploy:rules\nnpm run build',
+    code: 'npx wrangler secret put OWNER_EMAIL\nnpm run build\nnpx wrangler deploy',
   },
 ]
 

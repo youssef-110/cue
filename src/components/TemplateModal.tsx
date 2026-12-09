@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { TEMPLATES } from '../lib/seed'
 import { createBoardFromTemplate } from '../lib/store'
 import { Button, cx } from './ui'
@@ -85,7 +85,7 @@ export function TemplateModal({ workspaceId, onClose }: { workspaceId: string | 
                   on ? 'bg-accent-soft shadow-[inset_0_0_0_1px_var(--accent)]' : 'hover:bg-hover',
                 )}
               >
-                <span className={cx('mt-0.5 grid size-4 shrink-0 place-items-center rounded-sm border', on ? 'border-accent bg-accent text-panel' : 'border-line-strong')}>{on && <Check className="size-3" strokeWidth={3} />}</span>
+                <span aria-hidden className={cx('mt-1 grid size-4 shrink-0 place-items-center rounded-full border', on ? 'border-accent' : 'border-line-strong')}>{on && <span className="size-2 rounded-full bg-accent" />}</span>
                 <span className="min-w-0">
                   <span className="block text-[14px] font-medium">{t.name}</span>
                   <span className="text-[13px] text-muted">{t.description}</span>

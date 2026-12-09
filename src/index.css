@@ -1,23 +1,18 @@
-@import '@fontsource/barlow/400.css';
-@import '@fontsource/barlow/500.css';
-@import '@fontsource/barlow/600.css';
-@import '@fontsource/barlow-condensed/600.css';
-@import '@fontsource/barlow-condensed/700.css';
-@import '@fontsource/jetbrains-mono/400.css';
-@import '@fontsource/jetbrains-mono/500.css';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
 @import 'tailwindcss';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Cue — "Departures": the team's day set as a departure board.
+ * Cue: DeepEcho's bone and ink with Cue's signal yellow. Geist for text, Geist Mono for titles, labels and figures.
  * Signal yellow owns the header band and the mark, ink owns the rail,
- * red only ever means an exception, blue is selection and links.
+ * red only ever means an exception, DeepEcho's lab slate is selection and links.
  */
 @theme {
-  --font-sans: 'Barlow', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Barlow Condensed', 'Barlow', ui-sans-serif, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Geist Mono Variable', ui-monospace, monospace;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
 
   --color-bg: var(--bg);
   --color-panel: var(--panel);
@@ -36,6 +31,7 @@
   --color-on-ink: var(--on-ink);
   --color-on-ink-muted: var(--on-ink-muted);
   --color-alert: var(--alert);
+  --color-on-alert: var(--on-alert);
   --color-alert-soft: var(--alert-soft);
   --color-chart-hi: var(--chart-hi);
   --color-on-chart-hi: var(--chart-on-hi);
@@ -49,52 +45,54 @@
   --radius-xl: 8px;
   --radius-2xl: 10px;
 
-  --shadow-pop: 0 2px 4px rgb(18 18 18 / 0.06), 0 12px 28px -6px rgb(18 18 18 / 0.22);
-  --shadow-card: 0 1px 2px rgb(18 18 18 / 0.06);
+  --shadow-pop: 0 2px 4px rgb(18 18 17 / 0.06), 0 12px 28px -6px rgb(18 18 17 / 0.22);
+  --shadow-card: 0 1px 2px rgb(18 18 17 / 0.06);
 }
 
 :root {
-  --bg: #f4f3ee;
-  --panel: #ffffff;
-  --panel-2: #f1f0ea;
-  --hover: #ebeae3;
-  --line: #e3e2db;
-  --line-strong: #c9c8bf;
-  --fg: #121212;
-  --muted: #55554f;
-  --faint: #74746e;
-  --accent: #1d4fb8;
-  --accent-soft: #e6edfa;
+  --bg: #ecebe6; /* DeepEcho paper */
+  --panel: #f7f6f2;
+  --panel-2: #e4e3dd;
+  --hover: #dedcd5;
+  --line: #d4d2cb;
+  --line-strong: #b5b3ab;
+  --fg: #121211; /* ink */
+  --muted: #58564f; /* ink-2 */
+  --faint: #6f6d67;
+  --accent: #34414b; /* lab-2 */
+  --accent-soft: #dce3e8;
   --signal: #f6d11f;
-  --on-signal: #121212;
-  --ink: #121212;
-  --on-ink: #f4f3ee;
-  --on-ink-muted: #a9a8a0;
-  --alert: #d3242b;
-  --alert-soft: #fbe6e6;
+  --on-signal: #121211;
+  --ink: #121211;
+  --on-ink: #ecebe6;
+  --on-ink-muted: #a3a19b; /* ash */
+  --alert: #c8262c;
+  --on-alert: #ffffff;
+  --alert-soft: #f5e1e0;
   --cal-tint: 16%; /* a person's colour as a calendar event fill */
   --cal-tint-strong: 30%;
   color-scheme: light;
 }
 
 .dark {
-  --bg: #121211;
-  --panel: #1b1b19;
-  --panel-2: #22221f;
-  --hover: #2a2a26;
-  --line: #2f2f2b;
-  --line-strong: #44443e;
-  --fg: #f1f0ea;
-  --muted: #b3b2aa;
-  --faint: #8c8b84;
-  --accent: #6f9bf2;
-  --accent-soft: #1d2a45;
+  --bg: #0b0b0a; /* ground */
+  --panel: #141413; /* raise */
+  --panel-2: #1b1b19;
+  --hover: #232321;
+  --line: #2b2b28;
+  --line-strong: #44433f;
+  --fg: #ecebe6; /* bone */
+  --muted: #a3a19b; /* ash */
+  --faint: #8a8882;
+  --accent: #acb9c1; /* lab */
+  --accent-soft: #232b31;
   --signal: #f6d11f;
-  --on-signal: #121212;
-  --ink: #0b0b0a;
-  --on-ink: #f1f0ea;
-  --on-ink-muted: #9a998f;
+  --on-signal: #121211;
+  --ink: #000000;
+  --on-ink: #ecebe6;
+  --on-ink-muted: #8a8882;
   --alert: #f0565c;
+  --on-alert: #121211; /* white on this red is 3.4:1 */
   --alert-soft: #3a1c1d;
   --cal-tint: 30%;
   --cal-tint-strong: 46%;
@@ -148,7 +146,7 @@ select {
   accent-color: var(--accent);
 }
 
-/* dark mode: the yellow band becomes a lit departure board, ink ground with signal-yellow type (~13:1).
+/* dark mode: the yellow band becomes a lit board, ink ground with signal-yellow type (~13:1).
    Overrides the theme colours (not --signal) because descendants inherit --color-* already resolved. */
 .dark .band {
   --color-signal: #0b0b0a;
@@ -157,15 +155,23 @@ select {
 
 /* ink-filled tags (P0, Critical) would vanish on the dark ground: give them a hairline edge */
 .dark [style*='background: rgb(18, 18, 18)'],
-.dark [style*='background-color: rgb(18, 18, 18)'] {
+.dark [style*='background-color: rgb(18, 18, 18)'],
+.dark [style*='background: rgb(18, 18, 17)'],
+.dark [style*='background-color: rgb(18, 18, 17)'] {
   box-shadow: inset 0 0 0 1px var(--muted);
 }
 
-/* condensed caps: the timetable voice for titles and headers */
+/* mono caps: DeepEcho's voice for titles, labels and headers */
 .caps {
   font-family: var(--font-display);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
+}
+/* Geist Mono is wide: display titles sit a touch tighter and lighter, like the deepecho headlines
+   (unlayered, so it wins over font-bold on purpose) */
+.font-display {
+  letter-spacing: -0.01em;
+  font-weight: 450;
 }
 
 /* flap-board tick when a value changes */
@@ -196,18 +202,18 @@ select {
 
 /* chart marks (KPI boards): one emphasis mark (ink on paper, signal on the dark board) against slate context */
 :root {
-  --chart-hi: #121212;
-  --chart-on-hi: #ffffff;
-  --chart-lo: #8a8a84;
-  --chart-soft: #c9c8bf;
-  --chart-track: #ebeae3;
+  --chart-hi: #121211;
+  --chart-on-hi: #ecebe6;
+  --chart-lo: #7f8d96;
+  --chart-soft: #c3cbd0;
+  --chart-track: #dedcd5;
 }
 .dark {
   --chart-hi: #f6d11f;
-  --chart-on-hi: #121212;
-  --chart-lo: #7d7c75;
-  --chart-soft: #4a4a44;
-  --chart-track: #2a2a26;
+  --chart-on-hi: #121211;
+  --chart-lo: #7f8d96;
+  --chart-soft: #3d474e;
+  --chart-track: #232321;
 }
 
 /* split-flap tiles: the landing's departure board and the KPI TV board */
@@ -253,10 +259,13 @@ select {
 /* KPI TV board: always a lit departure board; every size is in em, so it scales with the screen */
 .tv {
   --board-bg: #0b0b0a;
-  --board-tile: #1d1d1b;
-  --board-rule: #2c2c29;
-  --board-text: #f4f3ee;
-  --board-mute: #a9a8a0;
+  --board-tile: #1a1a18;
+  --board-rule: #2b2b28;
+  --board-text: #ecebe6;
+  --board-mute: #a3a19b;
+  --board-alert: #d3242b; /* white text on it: 5.1:1 */
+  --board-late: #ff8a8e; /* late text on the dark board */
+  --board-bar: #6b6a64;
   font-size: min(1.02vw, 1.82vh);
   background: var(--board-bg);
   color: var(--board-text);

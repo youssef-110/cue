@@ -2,7 +2,6 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { motion } from 'motion/react'
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from 'recharts'
 import type { NameType, ValueType } from 'recharts/types/component/DefaultTooltipContent'
-import { LayoutDashboard } from 'lucide-react'
 import { labelOf, useStore } from '../lib/store'
 import { inkOn, today } from '../lib/seed'
 import type { Board, Column, Item, View } from '../lib/types'
@@ -16,9 +15,10 @@ type Bucket = { id: string; name: string; color: string }
 // SVG presentation attributes can't take var(), so chart chrome reads the live theme tokens.
 const TOKENS = ['--panel', '--line', '--hover', '--muted', '--faint', '--fg', '--accent'] as const
 type Tokens = Record<(typeof TOKENS)[number], string>
-const LIGHT: Tokens = { '--panel': '#ffffff', '--line': '#e3e2db', '--hover': '#ebeae3', '--muted': '#55554f', '--faint': '#74746e', '--fg': '#121212', '--accent': '#1d4fb8' }
-const MONO = "'JetBrains Mono', ui-monospace, monospace"
-const SANS = "'Barlow', ui-sans-serif, sans-serif"
+// first paint only, before the live tokens are read: keep in step with :root in index.css
+const LIGHT: Tokens = { '--panel': '#f7f6f2', '--line': '#d4d2cb', '--hover': '#dedcd5', '--muted': '#58564f', '--faint': '#6f6d67', '--fg': '#121211', '--accent': '#34414b' }
+const MONO = "'Geist Mono Variable', ui-monospace, monospace"
+const SANS = "'Geist Variable', ui-sans-serif, sans-serif"
 function useTokens() {
   const theme = useStore((s) => s.theme)
   const [t, setT] = useState(LIGHT)
@@ -181,8 +181,8 @@ export function ChartView({ board, items, view }: { board: Board; items: Item[];
 
   if (!items.length)
     return (
-      <EmptyView icon={<LayoutDashboard />} title="Nothing to chart yet">
-        Add items to this board, or loosen the filters, and the dashboard fills in on its own.
+      <EmptyView title="Nothing to chart yet">
+        Add items to this board, or loosen the filters, and the chart fills in on its own.
       </EmptyView>
     )
 

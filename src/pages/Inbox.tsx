@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { CheckCheck } from 'lucide-react'
 import { markRead, navigate, openItem, useStore } from '../lib/store'
-import { Avatar, Button, cx } from '../components/ui'
+import { Avatar, Button, PageBand, cx } from '../components/ui'
 import { Stamp } from '../components/departure'
 
 export function Inbox() {
@@ -19,14 +19,13 @@ export function Inbox() {
   )
   const unread = list.filter((n) => !n.read).map((n) => n.id)
   return (
-    <div className="h-full overflow-y-auto px-8 py-8">
-      <div className="mx-auto max-w-3xl">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="caps text-[34px] font-bold leading-none">Inbox</h1>
-            <p className="mt-2 text-[14px] text-muted">Mentions, assignments and automation alerts.</p>
-          </div>
-          <div className="flex items-center gap-2">
+    <div className="h-full overflow-y-auto">
+      <PageBand
+        title="Inbox"
+        sub="Mentions, assignments and automation alerts."
+        width="max-w-3xl"
+        aside={
+          <>
             <div role="group" aria-label="Show" className="inline-flex h-8 items-center rounded-md border border-line bg-panel p-0.5">
               {(['all', 'unread'] as const).map((f) => (
                 <button
@@ -42,8 +41,10 @@ export function Inbox() {
             <Button variant="outline" disabled={!unread.length} onClick={() => markRead(unread)}>
               <CheckCheck /> Mark all read
             </Button>
-          </div>
-        </div>
+          </>
+        }
+      />
+      <div className="mx-auto max-w-3xl px-4 py-6 sm:px-8 sm:py-8">
         <ul className="rounded-lg border border-line bg-panel">
           {list.map((n) => (
             <li key={n.id} className="border-b border-line last:border-b-0">
@@ -72,7 +73,7 @@ export function Inbox() {
           ))}
           {!list.length && (
             <li className="px-6 py-10">
-              <p className="caps text-[19px] font-bold">{filter === 'unread' ? 'All read' : 'Inbox zero'}</p>
+              <p className="caps text-[19px] font-bold">{filter === 'unread' ? 'All read' : 'No notifications'}</p>
               <p className="mt-1 text-[14px] text-muted">When teammates mention or assign you, it shows up here.</p>
             </li>
           )}

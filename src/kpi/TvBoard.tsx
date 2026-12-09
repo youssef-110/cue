@@ -78,7 +78,7 @@ export function TvBoard({ k, today, onClose }: { k: Kpi; today: string; onClose:
       {/* service notice */}
       {next && (
         <div className="flex items-center gap-[1em] rounded-[4px] bg-[var(--board-tile)] px-[1em] py-[0.7em] text-[1.35em]">
-          <span className={cx('caps shrink-0 rounded-[3px] px-[0.5em] py-[0.25em] text-[0.8em] font-bold tracking-[0.14em]', next.days! < 0 ? 'bg-[#d3242b] text-white' : 'bg-signal text-on-signal')}>
+          <span className={cx('caps shrink-0 rounded-[3px] px-[0.5em] py-[0.25em] text-[0.8em] font-bold tracking-[0.14em]', next.days! < 0 ? 'bg-[var(--board-alert)] text-white' : 'bg-signal text-on-signal')}>
             {next.days! < 0 ? `Late +${-next.days!}d` : 'Next deadline'}
           </span>
           <span className="min-w-0 truncate">
@@ -125,7 +125,7 @@ export function TvBoard({ k, today, onClose }: { k: Kpi; today: string; onClose:
                   <div className="min-w-0">
                     <div className="flex items-baseline justify-between gap-[0.8em]">
                       <span className={cx('truncate text-[1.1em]', hi && 'font-semibold text-signal')}>{x.m.name}</span>
-                      <span className={cx('shrink-0 font-mono text-[0.9em]', late ? 'text-[#ff8a8e]' : 'text-[var(--board-mute)]')}>
+                      <span className={cx('shrink-0 font-mono text-[0.9em]', late ? 'text-[var(--board-late)]' : 'text-[var(--board-mute)]')}>
                         {f(x.actual)}/{f(x.m.target)}
                         {x.met ? ' · MET' : x.m.due ? ' · ' + format(parseISO(x.m.due), 'd MMM').toUpperCase() + (late ? ` +${-x.days!}D` : '') : ''}
                       </span>
@@ -173,7 +173,7 @@ function TvLadder({ l }: { l: ReturnType<typeof ladder> }) {
     return (
       <li key={r.stage.id} className="grid grid-cols-[minmax(0,42%)_minmax(0,1fr)_2.2em] items-center gap-x-[0.8em] py-[0.55em]">
         <span className={cx('truncate text-[1.05em]', on ? 'font-semibold text-signal' : r.count ? '' : 'text-[var(--board-mute)]')}>{r.stage.name}</span>
-        <span className="h-[0.8em]">{r.count > 0 && <span className={cx('block h-full rounded-r-[2px]', on ? 'bg-signal' : 'bg-[#6b6a64]')} style={{ width: `${(r.count / l.max) * 100}%` }} />}</span>
+        <span className="h-[0.8em]">{r.count > 0 && <span className={cx('block h-full rounded-r-[2px]', on ? 'bg-signal' : 'bg-[var(--board-bar)]')} style={{ width: `${(r.count / l.max) * 100}%` }} />}</span>
         <span className={cx('text-right font-mono text-[1.15em] font-semibold', !r.count && 'text-[var(--board-mute)]')}>{r.count}</span>
       </li>
     )
@@ -183,7 +183,7 @@ function TvLadder({ l }: { l: ReturnType<typeof ladder> }) {
 function TvMeter({ value, hi, className }: { value: number; hi?: boolean; className?: string }) {
   return (
     <div className={cx('h-[0.45em] overflow-hidden rounded-[2px] bg-[var(--board-tile)]', className)}>
-      {value > 0 && <div className={cx('h-full rounded-[2px]', hi ? 'bg-signal' : 'bg-[#6b6a64]')} style={{ width: `${Math.min(1, value) * 100}%` }} />}
+      {value > 0 && <div className={cx('h-full rounded-[2px]', hi ? 'bg-signal' : 'bg-[var(--board-bar)]')} style={{ width: `${Math.min(1, value) * 100}%` }} />}
     </div>
   )
 }

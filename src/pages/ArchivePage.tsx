@@ -14,7 +14,7 @@ import {
   useCanEdit,
   useStore,
 } from '../lib/store'
-import { Button, cx } from '../components/ui'
+import { Button, PageBand, cx } from '../components/ui'
 
 type Row = { key: string; icon: React.ReactNode; name: string; where: string; at: number; restore: () => void; purge: () => void; open?: () => void }
 const DAY = 864e5
@@ -59,15 +59,14 @@ export function ArchivePage() {
   }, [boards, items, tab])
 
   return (
-    <div className="h-full overflow-y-auto px-8 py-8">
-      <div className="mx-auto max-w-4xl">
-        <div className="mb-6 flex items-end justify-between gap-4">
-          <div>
-            <h1 className="caps text-[34px] font-bold leading-none">Archive &amp; Trash</h1>
-            <p className="mt-2 text-[14px] text-muted">Archived work is hidden but kept. Trash is emptied automatically after 30 days.</p>
-          </div>
-          {tab === 'trash' && editable && rows.length > 0 && <ConfirmButton label="Empty trash" onConfirm={() => emptyTrash()} />}
-        </div>
+    <div className="h-full overflow-y-auto">
+      <PageBand
+        title="Archive & Trash"
+        sub="Archived work is hidden but kept. Trash is emptied automatically after 30 days."
+        width="max-w-4xl"
+        aside={tab === 'trash' && editable && rows.length > 0 && <ConfirmButton label="Empty trash" onConfirm={() => emptyTrash()} />}
+      />
+      <div className="mx-auto max-w-4xl px-4 py-6 sm:px-8 sm:py-8">
         <div role="tablist" className="mb-4 flex gap-1 border-b border-line">
           {(['archive', 'trash'] as const).map((t) => (
             <button
@@ -110,7 +109,7 @@ export function ArchivePage() {
               </li>
             )
           })}
-          {!rows.length && <li className="px-6 py-10 text-[14px] text-muted">{tab === 'trash' ? 'Trash is empty.' : 'Nothing archived.'}</li>}
+          {!rows.length && <li className="px-6 py-10 text-[14px] text-muted">{tab === 'trash' ? 'Trash is empty. Deleted items wait here for 30 days.' : 'Nothing archived. Archive an item or board from its menu to tuck it away here.'}</li>}
         </ul>
       </div>
     </div>
@@ -128,7 +127,7 @@ function ConfirmButton({ label, onConfirm }: { label: string; onConfirm: () => v
   return (
     <button
       onClick={() => (armed ? (setArmed(false), onConfirm()) : setArmed(true))}
-      className={cx('flex h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors', armed ? 'bg-alert text-white' : 'text-alert hover:bg-alert-soft')}
+      className={cx('flex h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors', armed ? 'bg-alert text-on-alert' : 'text-alert hover:bg-alert-soft')}
     >
       <Trash2 className="size-4" /> {armed ? 'Click to confirm' : label}
     </button>

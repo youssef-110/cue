@@ -3,7 +3,6 @@ import type { Board, Column, Group, Item, Label, User, View } from './types'
 
 export const uid = (p = '') => p + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4)
 
-/** Cue palette — named so labels stay readable in both themes. */
 /** Cue palette: timetable inks. Yellow is the signal (done), red only marks trouble. */
 export const COLORS = {
   green: '#1f7a4d',
@@ -58,7 +57,6 @@ export const priorityLabels = () => [
 export interface Template {
   id: string
   name: string
-  icon: string
   description: string
   build: (workspaceId: string, users: User[]) => { board: Board; items: Item[] }
 }
@@ -68,7 +66,6 @@ type Row = [string, Record<string, unknown>]
 function assemble(
   workspaceId: string,
   name: string,
-  icon: string,
   description: string,
   columns: Column[],
   groups: Group[],
@@ -80,7 +77,6 @@ function assemble(
     id: uid('b_'),
     workspaceId,
     name,
-    icon,
     description,
     columns,
     groups,
@@ -113,7 +109,6 @@ export const TEMPLATES: Template[] = [
   {
     id: 'team-tasks',
     name: 'Team tasks',
-    icon: '✅',
     description: 'Daily tasks with owners, priority, status and deadlines.',
     build(ws, users) {
       const status = col('status', 'Status', { labels: [L('Not started', COLORS.slate), L('In progress', COLORS.indigo), L('Blocked', COLORS.red), L('Completed', COLORS.amber, true)] })
@@ -138,13 +133,12 @@ export const TEMPLATES: Template[] = [
         ],
         [['Investor pitch deck v2', { [status.id]: s[3].id, [prio.id]: p[0].id, [owner.id]: pick(users, 1), [deadline.id]: dayOffset(-3), [doc.id]: 'https://example.com/deck' }]],
       ]
-      return assemble(ws, 'Team tasks', '✅', this.description, [deadline, owner, collab, status, prio, notes, doc], groups, rows, [status.id, deadline.id], users[0]?.id ?? '')
+      return assemble(ws, 'Team tasks', this.description, [deadline, owner, collab, status, prio, notes, doc], groups, rows, [status.id, deadline.id], users[0]?.id ?? '')
     },
   },
   {
     id: 'sales-pipeline',
     name: 'Sales pipeline',
-    icon: '💼',
     description: 'Track every deal from discovery call to paying customer.',
     build(ws, users) {
       const stage = col('status', 'Stage', { labels: [L('Discovery call', COLORS.sky), L('LOI to sign', COLORS.teal), L('Negotiation', COLORS.orange), L('Paying', COLORS.amber, true), L('On hold', COLORS.slate)] })
@@ -166,13 +160,12 @@ export const TEMPLATES: Template[] = [
         [['Litware Radio', { [stage.id]: s[3].id, [segment.id]: [g[0].id], [owner.id]: pick(users, 1), [value.id]: 2600, [close.id]: dayOffset(-20) }]],
         [['Adatum Events', { [stage.id]: s[4].id, [segment.id]: [g[4].id], [owner.id]: pick(users, 2), [value.id]: 500, [next.id]: 'Revisit next quarter' }]],
       ]
-      return assemble(ws, 'Sales pipeline', '💼', this.description, [close, owner, stage, segment, value, problem, next], groups, rows, [stage.id, close.id], users[0]?.id ?? '')
+      return assemble(ws, 'Sales pipeline', this.description, [close, owner, stage, segment, value, problem, next], groups, rows, [stage.id, close.id], users[0]?.id ?? '')
     },
   },
   {
     id: 'roadmap',
     name: 'Product roadmap',
-    icon: '🚀',
     description: 'Plan releases on a timeline with progress and priority.',
     build(ws, users) {
       const status = col('status', 'Status', { labels: statusLabels() })
@@ -183,7 +176,7 @@ export const TEMPLATES: Template[] = [
       const effort = col('number', 'Effort', { unit: 'pts' })
       const s = status.labels!
       const p = prio.labels!
-      const groups = [grp('Q1 — Foundations', COLORS.sky), grp('Q2 — Scale', COLORS.pink)]
+      const groups = [grp('Q1 Foundations', COLORS.sky), grp('Q2 Scale', COLORS.pink)]
       const rows: Row[][] = [
         [
           ['Realtime transcription API', { [status.id]: s[1].id, [prio.id]: p[0].id, [owner.id]: pick(users, 0), [tl.id]: { start: dayOffset(-10), end: dayOffset(12) }, [prog.id]: 55, [effort.id]: 13 }],
@@ -195,13 +188,12 @@ export const TEMPLATES: Template[] = [
           ['Editor plugin (MCP)', { [status.id]: s[2].id, [prio.id]: p[2].id, [owner.id]: pick(users, 1), [tl.id]: { start: dayOffset(14), end: dayOffset(40) }, [prog.id]: 20, [effort.id]: 8 }],
         ],
       ]
-      return assemble(ws, 'Product roadmap', '🚀', this.description, [tl, owner, status, prio, prog, effort], groups, rows, [status.id, undefined, tl.id], users[0]?.id ?? '')
+      return assemble(ws, 'Product roadmap', this.description, [tl, owner, status, prio, prog, effort], groups, rows, [status.id, undefined, tl.id], users[0]?.id ?? '')
     },
   },
   {
     id: 'content',
     name: 'Content calendar',
-    icon: '📣',
     description: 'Plan posts across channels and ship on schedule.',
     build(ws, users) {
       const status = col('status', 'Status', { labels: [L('Idea', COLORS.slate), L('Drafting', COLORS.orange), L('In review', COLORS.teal), L('Published', COLORS.amber, true)] })
@@ -220,20 +212,19 @@ export const TEMPLATES: Template[] = [
         ],
         [['Behind the model: benchmark deep dive', { [status.id]: s[0].id, [channel.id]: [c[3].id], [rating.id]: 4 }]],
       ]
-      return assemble(ws, 'Content calendar', '📣', this.description, [date, owner, status, channel, rating], groups, rows, [status.id, date.id], users[0]?.id ?? '')
+      return assemble(ws, 'Content calendar', this.description, [date, owner, status, channel, rating], groups, rows, [status.id, date.id], users[0]?.id ?? '')
     },
   },
   {
     id: 'blank',
     name: 'Blank board',
-    icon: '✨',
     description: 'Start from scratch with the essentials.',
     build(ws, users) {
       const status = col('status', 'Status', { labels: statusLabels() })
       const owner = col('people', 'Owner')
       const date = col('date', 'Due date')
-      const groups = [grp('Group title', COLORS.sky)]
-      return assemble(ws, 'New board', '✨', '', [date, owner, status], groups, [[['New item', {}]]], [status.id, date.id], users[0]?.id ?? '')
+      const groups = [grp('To do', COLORS.sky)]
+      return assemble(ws, 'New board', '', [date, owner, status], groups, [[]], [status.id, date.id], users[0]?.id ?? '')
     },
   },
 ]

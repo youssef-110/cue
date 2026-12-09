@@ -25,11 +25,12 @@ body {
 /* ───────────── Departure board (always dark, in both themes) ───────────── */
 
 .board {
-  --board-bg: #121212;
-  --board-tile: #242422;
-  --board-rule: #2c2c29;
-  --board-text: #f4f3ee;
-  --board-mute: #a9a8a0;
+  /* same departure board as the app's TV view (.tv in index.css) */
+  --board-bg: #0b0b0a;
+  --board-tile: #1a1a18;
+  --board-rule: #2b2b28;
+  --board-text: #ecebe6;
+  --board-mute: #a3a19b;
   --board-alert: #ff6b70;
   position: relative;
   background: var(--board-bg);

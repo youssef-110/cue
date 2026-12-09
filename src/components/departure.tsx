@@ -21,7 +21,7 @@ export function DueTime({ date, done, className }: { date?: string; done?: boole
       <span className={cx('text-[11px] font-medium tracking-[0.04em]', late > 0 ? 'text-alert' : 'text-faint')}>{format(d, 'EEE').toUpperCase()}</span>
       <span className={cx('text-[17px] font-semibold leading-none', late > 0 ? 'text-alert' : done ? 'text-muted' : 'text-fg')}>{format(d, 'dd')}</span>
       <span className={cx('text-[11px] font-medium tracking-[0.04em]', late > 0 ? 'text-alert' : 'text-faint')}>{format(d, 'MMM').toUpperCase()}</span>
-      {late > 0 && <span className="self-center rounded-sm bg-alert px-1 py-[3px] text-[10.5px] font-semibold leading-none text-white">+{late}d</span>}
+      {late > 0 && <span className="self-center rounded-sm bg-alert px-1 py-[3px] text-[10.5px] font-semibold leading-none text-on-alert">+{late}d</span>}
       {late === 0 && !done && <span className="caps self-center rounded-sm border border-fg px-1 pb-px pt-[2px] text-[10.5px] font-semibold leading-none tracking-[0.1em]">Today</span>}
     </span>
   )

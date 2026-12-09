@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Cue has moved</title>
+    <script>
+      // Cue moved to Cloudflare (December 2026). This page takes the browser's Cue settings and its
+      // sign-in along in the link's #fragment (never sent to any server), so nobody has to sign in again.
+      ;(async function () {
+        var TO = 'https://cue.mark-348.workers.dev'
+        var path = location.pathname.replace(/^\/cue/, '').replace(/\.html$/, '').replace(/\/index$/, '/') || '/'
+        var carry = { h: location.hash, ls: {}, auth: [] }
+        try {
+          for (var i = 0; i < localStorage.length; i++) {
+            var k = localStorage.key(i)
+            var v = localStorage.getItem(k)
+            if (/^(tideline|cue):/.test(k) && k !== 'tideline:v1' && v !== null && v.length < 20000) carry.ls[k] = v
+          }
+        } catch (e) {}
+        try {
+          carry.auth = await new Promise(function (done) {
+            var r = indexedDB.open('firebaseLocalStorageDb')
+            r.onupgradeneeded = function () {
+              r.transaction.abort() // no saved sign-in in this browser
+              done([])
+            }
+            r.onerror = function () {
+              done([])
+            }
+            r.onsuccess = function () {
+              var db = r.result
+              if (!db.objectStoreNames.contains('firebaseLocalStorage')) return done([])
+              var q = db.transaction('firebaseLocalStorage').objectStore('firebaseLocalStorage').getAll()
+              q.onsuccess = function () {
+                done(q.result.filter(function (x) { return String(x.fbase_key).indexOf('firebase:authUser:') === 0 }))
+              }
+              q.onerror = function () {
+                done([])
+              }
+            }
+          })
+        } catch (e) {}
+        var data = btoa(unescape(encodeURIComponent(JSON.stringify(carry))))
+        location.replace(TO + path + '#carry=' + data)
+      })()
+    </script>
+    <style>
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0b0b0a; color: #ecebe6; font: 14px ui-monospace, Consolas, monospace; }
+      a { color: #f6d11f; }
+    </style>
+  </head>
+  <body>
+    <p>Cue has moved to <a href="https://cue.mark-348.workers.dev/app">cue.mark-348.workers.dev</a>. Taking you there…</p>
+  </body>
+</html>

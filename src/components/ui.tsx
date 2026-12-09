@@ -12,9 +12,9 @@ export function Logo({ size = 28, className }: { size?: number; className?: stri
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" className={className} aria-hidden>
       <rect width="32" height="32" rx="5" fill="#F6D11F" />
-      <path d="M22.4 9.6A9 9 0 1 0 22.4 22.4" fill="none" stroke="#121212" strokeWidth="4" />
-      <path d="M16 16h7.5" stroke="#121212" strokeWidth="2.4" />
-      <circle cx="16" cy="16" r="2.4" fill="#121212" />
+      <path d="M22.4 9.6A9 9 0 1 0 22.4 22.4" fill="none" stroke="#121211" strokeWidth="4" />
+      <path d="M16 16h7.5" stroke="#121211" strokeWidth="2.4" />
+      <circle cx="16" cy="16" r="2.4" fill="#121211" />
     </svg>
   )
 }
@@ -162,6 +162,24 @@ export function MenuItem({ icon, children, onClick, danger, active, kbd }: { ico
       <span className="flex-1 truncate">{children}</span>
       {kbd && <kbd className="font-mono text-[11px] text-faint">{kbd}</kbd>}
     </button>
+  )
+}
+
+/** The yellow station sign at the top of a page: title, one line under it, and the page's own controls on the right. */
+export function PageBand({ title, sub, aside, width = 'max-w-6xl', children }: { title: ReactNode; sub?: ReactNode; aside?: ReactNode; width?: string; children?: ReactNode }) {
+  return (
+    <header className="band shrink-0 border-b-2 border-ink bg-signal px-4 pb-5 pt-6 text-on-signal sm:px-8 dark:border-line-strong">
+      <div className={clsx('mx-auto', width)}>
+        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+          <div className="min-w-0">
+            <h1 className="caps text-[30px] font-bold leading-[1.02] tracking-[0.015em] sm:text-[44px]">{title}</h1>
+            {sub && <p className="mt-2 max-w-[62ch] text-[15px]">{sub}</p>}
+          </div>
+          {aside && <div className="flex flex-wrap items-center gap-2">{aside}</div>}
+        </div>
+        {children}
+      </div>
+    </header>
   )
 }
 

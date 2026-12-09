@@ -31,3 +31,7 @@ dist-ssr
 .impeccable/review/
 .impeccable/mocks/
 .impeccable/decision-payload.json
+
+# wrangler dev: local secrets and Durable Object state
+.dev.vars
+.wrangler/

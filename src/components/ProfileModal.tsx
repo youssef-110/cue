@@ -7,12 +7,13 @@ import { confirmEmail, disconnectEmail, sendTestEmail, startEmail, useMembers } 
 import { COLOR_LIST } from '../lib/seed'
 import { Modal } from './TemplateModal'
 import { Avatar, Button, cx } from './ui'
+import { ClaudePanel } from './ClaudePanel'
 
 const FIELD = 'h-10 w-full rounded-md border border-line-strong bg-panel px-3 text-[14.5px] text-fg outline-none transition-colors focus:border-accent focus:ring-1 focus:ring-accent'
 const LABEL = 'caps mb-1 block text-[12.5px] font-semibold tracking-[0.12em] text-muted'
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-/** Your name, colour, title, and the email your notifications go to. */
+/** Your name, colour, title, the email your notifications go to, and Claude. */
 export function ProfileModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const me = useStore((s) => s.user[s.meId])
   const [name, setName] = useState('')
@@ -78,6 +79,7 @@ export function ProfileModal({ open, onClose }: { open: boolean; onClose: () => 
             </div>
           </div>
           {auth ? <EmailPanel /> : <p className="rounded-md border border-line bg-panel-2 p-3 text-[13px] text-muted">Email notifications need team mode (a connected Firebase project).</p>}
+          {auth && <ClaudePanel />}
         </div>
         <div className="flex justify-end gap-2 border-t border-line px-6 py-4">
           <Button type="button" variant="ghost" onClick={onClose}>

@@ -13,29 +13,7 @@ import {
 } from '@dnd-kit/core'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import {
-  ArrowDownNarrowWide,
-  ArrowUpNarrowWide,
-  ChevronDown,
-  ChevronRight,
-  Copy,
-  GripVertical,
-  Maximize2,
-  MessageCircle,
-  MoreHorizontal,
-  Palette,
-  Plus,
-  Trash2,
-  ArrowLeft,
-  ArrowRight,
-  Pencil,
-  FolderInput,
-  X,
-  Archive,
-  ChevronsDownUp,
-  ChevronsUpDown,
-  ArrowRightLeft,
-} from 'lucide-react'
+import { Archive, ArrowDownNarrowWide, ArrowLeft, ArrowRight, ArrowRightLeft, ArrowUpNarrowWide, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Copy, CopyPlus, FolderInput, GripVertical, Maximize2, MessageCircle, MoreHorizontal, Palette, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { format, parseISO } from 'date-fns'
 import { useViewSetting } from '../lib/filters'
 import {
@@ -270,7 +248,7 @@ export function TableView({ board, items, view }: { board: Board; items: Item[];
           ))}
           {editable && !virtual && (
             <button onClick={() => addGroup(board.id)} className="caps sticky left-0 mt-2 flex h-9 items-center gap-2 rounded-sm border border-dashed border-line-strong px-3 text-[13px] font-semibold tracking-[0.1em] text-muted transition-colors hover:border-fg hover:text-fg">
-              <Plus className="size-4" /> Add new group
+              <Plus className="size-4" /> Add group
             </button>
           )}
         </div>
@@ -365,7 +343,7 @@ function GroupSection({
           <MenuItem icon={<Plus />} onClick={() => (addGroup(board.id), setMenu(false))}>Add group</MenuItem>
           <MenuItem icon={<Copy />} onClick={() => (duplicateGroup(board.id, group.id), setMenu(false))}>Duplicate group</MenuItem>
           <MenuItem icon={<ArrowRightLeft />} onClick={() => setMoveTo(true)}>Move to board…</MenuItem>
-          <MenuItem icon={<Copy />} onClick={() => (items.forEach((i) => duplicateItem(i.id)), setMenu(false))}>Duplicate items</MenuItem>
+          <MenuItem icon={<CopyPlus />} onClick={() => (items.forEach((i) => duplicateItem(i.id)), setMenu(false))}>Duplicate items</MenuItem>
           <div className="my-1 flex flex-wrap items-center gap-1 border-y border-line px-2.5 py-2">
             <Palette className="mr-1 size-4 text-muted" />
             {COLOR_LIST.map((c) => (
@@ -427,7 +405,7 @@ function GroupSection({
             </AnimatePresence>
           </SortableContext>
 
-          {editable && board.groups[0] && <AddRow board={board} group={virtual ? board.groups[0] : group} color={group.color} values={virtual} template={template} />}
+          {editable && board.groups[0] && <AddRow board={board} group={virtual ? board.groups[0] : group} values={virtual} template={template} />}
 
           {/* summary footer */}
           <div className="grid border-t border-line bg-panel-2/60" style={{ gridTemplateColumns: template }}>
@@ -664,7 +642,7 @@ function QuickAdd({ onAdd, placeholder, className }: { onAdd: (name: string) => 
   )
 }
 
-function AddRow({ board, group, values, template }: { board: Board; group: Group; color: string; values?: Record<string, CellValue>; template: string }) {
+function AddRow({ board, group, values, template }: { board: Board; group: Group; values?: Record<string, CellValue>; template: string }) {
   return (
     <div className="grid border-t border-line bg-panel" style={{ gridTemplateColumns: template }}>
       <div className="sticky left-0 z-[4] flex items-center bg-panel pl-6 text-faint">
@@ -717,7 +695,7 @@ function BulkBar({ board, selected, clear }: { board: Board; selected: Set<strin
 
 function BulkBtn({ icon, label, onClick, danger, btnRef }: { icon: React.ReactNode; label: string; onClick: () => void; danger?: boolean; btnRef?: React.Ref<HTMLButtonElement> }) {
   return (
-    <button ref={btnRef} onClick={onClick} className={cx('flex h-9 items-center gap-1.5 rounded-md px-2.5 text-[13px] transition-colors [&>svg]:size-4', danger ? 'text-on-ink hover:bg-alert hover:text-white' : 'text-on-ink/85 hover:bg-on-ink/10 hover:text-on-ink')}>
+    <button ref={btnRef} onClick={onClick} className={cx('flex h-9 items-center gap-1.5 rounded-md px-2.5 text-[13px] transition-colors [&>svg]:size-4', danger ? 'text-on-ink hover:bg-alert hover:text-on-alert' : 'text-on-ink/85 hover:bg-on-ink/10 hover:text-on-ink')}>
       {icon}
       {label}
     </button>

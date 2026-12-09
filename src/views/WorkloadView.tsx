@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
 import { addDays, format, startOfWeek } from 'date-fns'
-import { ChartColumnBig } from 'lucide-react'
 import { openItem, useStore } from '../lib/store'
 import { useViewSetting } from '../lib/filters'
 import type { Board, Item, View } from '../lib/types'
@@ -62,7 +61,7 @@ export function WorkloadView({ board, items, view }: { board: Board; items: Item
 
   if (!pc || !dc)
     return (
-      <EmptyView icon={<ChartColumnBig />} title="Workload needs people and dates">
+      <EmptyView title="Workload needs people and dates">
         Add a People column and a Date or Timeline column to see who is loaded each week.
       </EmptyView>
     )

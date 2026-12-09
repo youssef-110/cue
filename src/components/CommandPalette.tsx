@@ -1,8 +1,11 @@
 import { Command } from 'cmdk'
 import { AnimatePresence, motion } from 'motion/react'
-import { Archive, CalendarDays, LifeBuoy, Briefcase, House, Inbox, LayoutDashboard, Moon, Plus, Search, Sun, CornerDownLeft, Table2, Target } from 'lucide-react'
-import { addItem, createBoardFromTemplate, isLive, liveGroups, navigate, openItem, setPalette, setTheme, useCanEdit, useStore, visibleItem } from '../lib/store'
-import { TEMPLATES } from '../lib/seed'
+import { useState } from 'react'
+import { toast } from 'sonner'
+import { Archive, CalendarDays, LifeBuoy, Briefcase, House, Inbox, LayoutDashboard, Moon, Plus, Search, Sun, Table2, Target } from 'lucide-react'
+import { addItem, isLive, liveGroups, navigate, openItem, setPalette, setTheme, useCanEdit, useStore, visibleItem } from '../lib/store'
+import { useFavorites } from '../lib/favorites'
+import { TemplateModal } from './TemplateModal'
 import { Kbd } from './ui'
 
 const itemCls =
@@ -19,11 +22,29 @@ export function CommandPalette() {
   const route = useStore((s) => s.route)
   const ws = useStore((s) => Object.values(s.workspace)[0])
   const editable = useCanEdit()
-  const close = () => setPalette(false)
+  const [favs] = useFavorites()
+  const [q, setQ] = useState('')
+  const [tplFor, setTplFor] = useState<string | null>(null)
+  const close = () => (setPalette(false), setQ(''))
   const run = (fn: () => void) => () => (fn(), close())
-  const current = route.page === 'board' && editable && isLive(boards[route.boardId]) && liveGroups(boards[route.boardId]).length ? boards[route.boardId] : undefined
+  const canAdd = (id: string) => editable && isLive(boards[id]) && liveGroups(boards[id]).length > 0
+  const current = route.page === 'board' && canAdd(route.boardId) ? boards[route.boardId] : undefined
+  // quick capture: the current board first, then favourites
+  const targets = [...new Set([...(current ? [current.id] : []), ...favs.filter(canAdd)])].slice(0, 4).map((id) => boards[id])
+  const text = q.trim()
+  const capture = (b: (typeof targets)[number]) => {
+    const it = addItem(b.id, liveGroups(b)[0].id, text, { top: true })
+    toast.success(`Added to ${b.name}`, { action: { label: 'Open', onClick: () => (navigate({ page: 'board', boardId: b.id }), openItem(it.id)) } })
+  }
+  // filter before capping, so items past the cap can still be found
+  const words = text.toLowerCase().split(/\s+/).filter(Boolean)
+  const itemList = Object.values(items)
+    .filter((i) => visibleItem(i, boards, items) && words.every((w) => i.name.toLowerCase().includes(w)))
+    .slice(0, 400)
 
   return (
+    <>
+    <TemplateModal workspaceId={tplFor} onClose={() => setTplFor(null)} />
     <AnimatePresence>
       {open && (
         <motion.div className="fixed inset-0 z-[70] flex items-start justify-center p-4 pt-[14vh]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}>
@@ -32,24 +53,35 @@ export function CommandPalette() {
             <Command label="Command menu" loop className="overflow-hidden rounded-lg border border-line-strong bg-panel shadow-pop" onKeyDown={(e) => e.key === 'Escape' && close()}>
               <div className="flex items-center gap-3 border-b-2 border-fg px-4">
                 <Search className="size-[18px] text-muted" />
-                <Command.Input autoFocus placeholder="Search boards, items, actions…" className="h-13 flex-1 bg-transparent text-[15px] text-fg outline-none placeholder:text-faint" />
+                <Command.Input autoFocus value={q} onValueChange={setQ} placeholder="Search, jump, or type a task to add it…" className="h-13 flex-1 bg-transparent text-[15px] text-fg outline-none placeholder:text-faint" />
                 <Kbd>Esc</Kbd>
               </div>
               <Command.List className="max-h-[420px] overflow-y-auto p-2">
-                <Command.Empty className="px-3 py-8 text-center text-[14px] text-muted">No matches. Try a board or item name.</Command.Empty>
+                {!(text && targets.length > 0) && <Command.Empty className="px-3 py-8 text-center text-[14px] text-muted">No matches. Try a board or item name.</Command.Empty>}
+                {text && targets.length > 0 && (
+                  <Command.Group heading="Add" className={groupCls} forceMount>
+                    {targets.map((b) => (
+                      <Command.Item key={b.id} forceMount value={`add to ${b.id}`} className={itemCls} onSelect={run(() => capture(b))}>
+                        <Plus />
+                        <span className="flex-1 truncate">
+                          Add “{text}”
+                        </span>
+                        <span className="max-w-[40%] truncate text-[12.5px] text-faint">to {b.name}</span>
+                      </Command.Item>
+                    ))}
+                  </Command.Group>
+                )}
                 <Command.Group heading="Actions" className={groupCls}>
-                  {current && (
+                  {current && !text && (
                     <Command.Item className={itemCls} onSelect={run(() => openItem(addItem(current.id, liveGroups(current)[0].id, 'New item', { top: true }).id))}>
                       <Plus /> New item in {current.name}
                     </Command.Item>
                   )}
-                  {ws &&
-                    editable &&
-                    TEMPLATES.map((t) => (
-                      <Command.Item key={t.id} className={itemCls} value={`create board ${t.name}`} onSelect={run(() => createBoardFromTemplate(t.id, ws.id))}>
-                        <Plus /> Create board: {t.name}
-                      </Command.Item>
-                    ))}
+                  {ws && editable && (
+                    <Command.Item className={itemCls} value="new board create template" onSelect={run(() => setTplFor(ws.id))}>
+                      <Plus /> New board…
+                    </Command.Item>
+                  )}
                   <Command.Item className={itemCls} onSelect={run(() => setTheme(theme === 'dark' ? 'light' : 'dark'))}>
                     {theme === 'dark' ? <Sun /> : <Moon />} Switch to {theme === 'dark' ? 'light' : 'dark'} theme
                   </Command.Item>
@@ -75,12 +107,8 @@ export function CommandPalette() {
                   ))}
                 </Command.Group>
                 <Command.Group heading="Items" className={groupCls}>
-                  {Object.values(items)
-                    .filter((i) => visibleItem(i, boards, items))
-                    .slice(0, 400)
-                    .map((i) => (
+                  {itemList.map((i) => (
                       <Command.Item key={i.id} value={`${i.name} ${i.id}`} className={itemCls} onSelect={run(() => (navigate({ page: 'board', boardId: i.boardId }), openItem(i.id)))}>
-                        <CornerDownLeft />
                         <span className="flex-1 truncate">{i.name}</span>
                         <span className="max-w-[40%] truncate text-[12.5px] text-faint">{boards[i.boardId].name}</span>
                       </Command.Item>
@@ -92,5 +120,6 @@ export function CommandPalette() {
         </motion.div>
       )}
     </AnimatePresence>
+    </>
   )
 }

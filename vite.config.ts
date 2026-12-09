@@ -16,6 +16,8 @@ export default defineConfig({
     { name: 'version-json', generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ build: BUILD }) }) } },
   ],
   define: { 'import.meta.env.VITE_BUILD': JSON.stringify(BUILD) },
+  // team data in development: `npx wrangler dev` (the Worker and its Durable Object) on 8787
+  server: { proxy: { '/api': { target: 'http://127.0.0.1:8787', ws: true }, '/authorize': 'http://127.0.0.1:8787' } },
   build: {
     rollupOptions: {
       input: { index: resolve(__dirname, 'index.html'), app: resolve(__dirname, 'app.html') },

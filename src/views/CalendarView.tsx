@@ -14,7 +14,7 @@ import {
   startOfMonth,
   startOfWeek,
 } from 'date-fns'
-import { CalendarDays, ChevronLeft, ChevronRight, Inbox, Plus, Video } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Inbox, Plus, Video } from 'lucide-react'
 import { addItem, labelOf, openItem, setValue, useCanEdit } from '../lib/store'
 import { inkOn } from '../lib/seed'
 import type { Board, CellValue, Column, Item, View } from '../lib/types'
@@ -171,7 +171,7 @@ export function CalendarView({ board, items, view }: { board: Board; items: Item
   const col: Column | undefined = dateCols.find((c) => c.id === view.columnId) ?? dateCols.find((c) => c.type === 'date') ?? dateCols[0]
   if (!col)
     return (
-      <EmptyView icon={<CalendarDays />} title="No dates to plot yet">
+      <EmptyView title="No dates to plot yet">
         The calendar places items by a date or timeline column. Add one to this board and scheduled items will appear here.
       </EmptyView>
     )

@@ -74,7 +74,7 @@ export function Notice({ k, today }: { k: Kpi; today: string }) {
   const late = next.days! < 0
   return (
     <div role="status" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-ink px-5 py-3.5 text-on-ink dark:border dark:border-line-strong">
-      <span className={cx('caps shrink-0 rounded-sm px-2 py-1 text-[12px] font-bold leading-none tracking-[0.14em]', late ? 'bg-alert text-white' : 'bg-signal text-on-signal')}>
+      <span className={cx('caps shrink-0 rounded-sm px-2 py-1 text-[12px] font-bold leading-none tracking-[0.14em]', late ? 'bg-alert text-on-alert' : 'bg-signal text-on-signal')}>
         {late ? 'Late' : 'Next deadline'}
       </span>
       <p className="min-w-0 flex-1 text-[14.5px] leading-snug">

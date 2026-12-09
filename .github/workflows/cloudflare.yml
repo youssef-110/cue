@@ -1,0 +1,37 @@
+name: Deploy to Cloudflare
+
+# Every push to main tests, builds and deploys Cue (app + team data Worker) to the DeepEcho Cloudflare account.
+# Needs one repository secret: CLOUDFLARE_API_TOKEN (Cloudflare template "Edit Cloudflare Workers",
+# scoped to the DeepEcho account). The account id is in wrangler.jsonc.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24 # runs the .ts imports in tests without a build step
+          cache: npm
+      - run: npm ci
+      - name: Test
+        # rules.test.mjs checks the old Firestore rules and needs the Firestore emulator (npm run test:rules)
+        run: node --test $(ls tests/*.test.mjs | grep -v '/rules.test.mjs$')
+      - name: Build
+        run: npm run build
+      - name: Deploy
+        run: npx wrangler@4 deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

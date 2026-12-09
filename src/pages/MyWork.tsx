@@ -3,7 +3,7 @@ import { differenceInCalendarDays, parseISO } from 'date-fns'
 import { navigate, openItem, useCanEdit, useStore, visibleItem } from '../lib/store'
 import type { Board, Item } from '../lib/types'
 import { StatusCell, DateCell, isDoneItem } from '../components/cells'
-import { cx } from '../components/ui'
+import { PageBand, cx } from '../components/ui'
 import { DueTime, dueOf } from '../components/departure'
 
 type Bucket = 'Overdue' | 'Today' | 'This week' | 'Next week' | 'Later' | 'No date'
@@ -18,7 +18,8 @@ export function MyWork() {
   const [showDone, setShowDone] = useState(false)
   const editable = useCanEdit()
 
-  const rows = useMemo(() => {
+  const { rows, doneHidden } = useMemo(() => {
+    let doneHidden = 0
     const out: { item: Item; board: Board; due?: string; bucket: Bucket; done: boolean }[] = []
     for (const item of Object.values(items)) {
       const board = boards[item.boardId]
@@ -26,32 +27,50 @@ export function MyWork() {
       const mine = board.columns.some((c) => c.type === 'people' && ((item.values[c.id] as string[]) ?? []).includes(meId))
       if (!mine) continue
       const done = isDoneItem(board, item)
-      if (done && !showDone) continue
+      if (done && !showDone) {
+        doneHidden++
+        continue
+      }
       const due = dueOf(board, item)
       const d = due ? differenceInCalendarDays(parseISO(due), new Date()) : null
       const dow = (new Date().getDay() + 6) % 7
       const bucket: Bucket = d === null ? 'No date' : d < 0 && !done ? 'Overdue' : d <= 0 ? 'Today' : d <= 6 - dow ? 'This week' : d <= 13 - dow ? 'Next week' : 'Later'
       out.push({ item, board, due, bucket, done })
     }
-    return out.sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999'))
+    return { rows: out.sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999')), doneHidden }
   }, [items, boards, meId, showDone])
 
   return (
-    <div className="h-full overflow-y-auto px-8 py-8">
-      <div className="mx-auto max-w-5xl">
-        <div className="mb-6 flex items-end justify-between gap-4">
-          <div>
-            <h1 className="caps text-[34px] font-bold leading-none">My work</h1>
-            <p className="mt-2 text-[14px] text-muted">Everything assigned to you, across every board, by deadline.</p>
-          </div>
-          <label className="flex cursor-pointer items-center gap-2 text-[13px] text-muted hover:text-fg">
-            <input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> Show done
+    <div className="h-full overflow-y-auto">
+      <PageBand
+        title="My work"
+        sub="Everything assigned to you, across every board, by deadline."
+        width="max-w-5xl"
+        aside={
+          <label className="flex cursor-pointer items-center gap-2 text-[14px] font-medium">
+            <input type="checkbox" className="accent-ink" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> Show done
           </label>
-        </div>
+        }
+      />
+      <div className="mx-auto max-w-5xl px-4 py-6 sm:px-8 sm:py-8">
         {!rows.length ? (
           <div className="rounded-lg border border-line bg-panel px-6 py-10">
-            <p className="caps text-[19px] font-bold">You’re all caught up</p>
-            <p className="mt-1 text-[14px] text-muted">Nothing is assigned to you right now.</p>
+            {doneHidden ? (
+              <>
+                <p className="caps text-[19px] font-bold">All {doneHidden} done</p>
+                <p className="mt-1 text-[14px] text-muted">
+                  Every item assigned to you is done.{' '}
+                  <button onClick={() => setShowDone(true)} className="text-accent hover:underline">
+                    Show them
+                  </button>
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="caps text-[19px] font-bold">Nothing assigned to you</p>
+                <p className="mt-1 text-[14px] text-muted">Items land here when someone puts you in a People column.</p>
+              </>
+            )}
           </div>
         ) : (
           <div className="overflow-x-auto rounded-lg border border-line bg-panel">

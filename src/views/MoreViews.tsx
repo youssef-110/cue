@@ -1,7 +1,7 @@
 // Cards (item gallery), Form (structured intake that creates items) and Files (every attachment link on the board).
 import { useMemo, useState } from 'react'
 import { format } from 'date-fns'
-import { ClipboardList, ExternalLink, LayoutGrid, Paperclip, Send } from 'lucide-react'
+import { ExternalLink, Paperclip, Send } from 'lucide-react'
 import { toast } from 'sonner'
 import { addItem, liveGroups, openItem, useCanEdit, useStore } from '../lib/store'
 import type { Board, CellValue, Column, Item, View } from '../lib/types'
@@ -21,7 +21,7 @@ export function CardsView({ board, items }: Props) {
   const top = items.filter((i) => !i.parentId)
   if (!top.length)
     return (
-      <EmptyView icon={<LayoutGrid />} title="No items to show">
+      <EmptyView title="No items to show">
         Add an item, or clear the filters, to see it as a card.
       </EmptyView>
     )
@@ -141,7 +141,7 @@ export function FormView({ board }: Props) {
   const [sent, setSent] = useState(0)
   if (!editable)
     return (
-      <EmptyView icon={<ClipboardList />} title="View-only access">
+      <EmptyView title="View-only access">
         Forms add new items, so they need Member or Admin access.
       </EmptyView>
     )
@@ -218,13 +218,13 @@ export function FilesView({ board, items }: Props) {
   )
   if (!fileCols.length)
     return (
-      <EmptyView icon={<Paperclip />} title="No Files column yet">
+      <EmptyView title="No Files column yet">
         Add a Files column to this board and attach links to items. They all collect here.
       </EmptyView>
     )
   if (!rows.length)
     return (
-      <EmptyView icon={<Paperclip />} title="No files attached">
+      <EmptyView title="No files attached">
         Open an item’s Files cell and add a link to a document in your shared drive.
       </EmptyView>
     )

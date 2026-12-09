@@ -1,7 +1,7 @@
 import { Fragment, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { addDays, differenceInCalendarDays, eachDayOfInterval, eachMonthOfInterval, eachWeekOfInterval, format, isWeekend, max as maxDate, min as minDate, parseISO, startOfMonth, startOfWeek } from 'date-fns'
-import { CalendarPlus, ChartGantt, ChevronRight, LocateFixed } from 'lucide-react'
+import { CalendarPlus, ChevronRight, LocateFixed } from 'lucide-react'
 import { addColumn, canEdit, labelOf, openItem, setValue, updateBoard, useStore } from '../lib/store'
 import { inkOn } from '../lib/seed'
 import type { Board, Column, Item, View } from '../lib/types'
@@ -74,7 +74,7 @@ export function TimelineView({ board, items, view }: { board: Board; items: Item
 
   if (!col)
     return (
-      <EmptyView icon={<ChartGantt />} title="Nothing to plot yet">
+      <EmptyView title="Nothing to plot yet">
         The timeline draws items from a timeline or date column.{' '}
         <button
           className="font-medium text-accent hover:underline"
@@ -504,7 +504,7 @@ function Bar(p: {
           >
             <div className="flex items-center gap-2 font-mono text-[12px] font-semibold text-fg tabular-nums">
               {dates}
-              {p.late > 0 && <span className="rounded-sm bg-alert px-1 text-[10.5px] text-white dark:text-ink">+{p.late}d</span>}
+              {p.late > 0 && <span className="rounded-sm bg-alert px-1 text-[10.5px] text-on-alert">+{p.late}d</span>}
             </div>
             <div className="mt-0.5 flex items-center gap-1.5 text-[12.5px] text-muted">
               <span className="size-2 rounded-[1px]" style={{ background: p.color }} />

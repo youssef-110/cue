@@ -42,7 +42,7 @@ export function Home() {
       if (!b || i.parentId || !visibleItem(i, boards, items)) continue
       const assigned = b.columns.some((c) => c.type === 'people' && ((i.values[c.id] as string[]) ?? []).includes(meId))
       const isDone = isDoneItem(b, i)
-      if (isDone) done++
+      if (isDone && assigned) done++
       if (!assigned || isDone) continue
       mine++
       const due = dueOf(b, i)
@@ -65,9 +65,9 @@ export function Home() {
 
   return (
     <div className="h-full overflow-y-auto">
-      <header className="band border-b-2 border-on-signal bg-signal px-4 pb-4 pt-5 text-on-signal sm:px-8">
+      <header className="band border-b-2 border-ink bg-signal px-4 pb-5 pt-6 text-on-signal sm:px-8 dark:border-line-strong">
         <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-x-8 gap-y-2">
-          <h1 className="caps text-[36px] font-bold leading-[0.95]">
+          <h1 className="caps text-[30px] font-bold leading-[1.02] tracking-[0.015em] sm:text-[44px]">
             {greet(now.getHours())}, {me?.name.split(' ')[0]}
           </h1>
           <span className="font-mono text-[13px] font-medium tabular-nums">{format(now, 'EEE d MMM · HH:mm').toUpperCase()}</span>
@@ -75,15 +75,15 @@ export function Home() {
         <p className="mx-auto mt-3 flex max-w-6xl flex-wrap gap-x-5 gap-y-1 font-mono text-[13px] font-medium">
           <span><b className="font-semibold">{stats.mine}</b> ASSIGNED TO YOU</span>
           {stats.overdue > 0 && (
-            <span className="-my-0.5 rounded-sm bg-alert px-1.5 py-0.5 text-white">
+            <span className="-my-0.5 rounded-sm bg-alert px-1.5 py-0.5 text-on-alert">
               <b className="font-semibold">{stats.overdue}</b> DELAYED
             </span>
           )}
-          <span><b className="font-semibold">{stats.done}</b> DONE ACROSS BOARDS</span>
+          <span><b className="font-semibold">{stats.done}</b> DONE BY YOU</span>
         </p>
       </header>
 
-      <div className="mx-auto max-w-6xl px-8 pb-12 pt-8">
+      <div className="mx-auto max-w-6xl px-4 pb-12 pt-6 sm:px-8 sm:pt-8">
         <section aria-labelledby="dep-title">
           <div className="mb-3 flex items-baseline justify-between">
             <h2 id="dep-title" className="caps text-[19px] font-bold">
@@ -179,7 +179,12 @@ export function Home() {
                   {!boardList.length && (
                     <tr>
                       <td colSpan={4} className="px-4 py-6 text-[13.5px] text-muted">
-                        No boards yet.
+                        No boards yet.{' '}
+                        {editable && (
+                          <button onClick={() => setCreating(true)} className="text-accent hover:underline">
+                            Make the first one
+                          </button>
+                        )}
                       </td>
                     </tr>
                   )}

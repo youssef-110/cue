@@ -22,7 +22,7 @@ function steps(kind: TourKind, name: string, viewer: boolean): Step[] {
     },
     { target: 'search', title: 'Find anything', body: 'Press Ctrl K to jump to any board, item or doc, or to run a command without leaving the keyboard.' },
     { target: 'my-work', title: 'My work', body: 'Everything assigned to you across every board, sorted by when it is due. Start your day here.' },
-    { target: 'inbox', title: 'Inbox', body: 'Mentions, updates on items you follow and automation alerts land here. The yellow count is what you have not read yet.' },
+    { target: 'inbox', title: 'Inbox', body: 'Mentions, updates on items you follow and automation alerts land here.' },
     {
       title: 'Working on an item',
       body: 'Click an item to open it. Post updates there and @mention a teammate to notify them. On a board, N adds an item and / searches it.',
@@ -30,25 +30,20 @@ function steps(kind: TourKind, name: string, viewer: boolean): Step[] {
     {
       target: 'profile',
       title: 'Your profile',
-      body: 'Click your name to change your colour and title, and to connect your email if you want your notifications by email too.',
+      body: 'Click your name to set your title and calendar colour, get your notifications by email, and connect Claude to Cue.',
     },
-    { target: 'help', title: 'Help is always here', body: 'The guide covers every column, view and automation, and what each role can do. You can replay this tour from it.' },
+    { target: 'help', title: 'Help', body: 'Every column, view and automation, and what each role can do. Replay this tour from here.' },
   ]
   if (kind === 'admin')
     return [
       {
         title: `Welcome, ${first}`,
-        body: 'You are the admin. First, how to bring the team in. Then a quick look at what everyone sees. It takes about a minute.',
+        body: 'You are the admin. First, how to bring the team in. Then a quick look at what everyone sees.',
       },
       {
         target: 'team',
         title: 'Add your team',
-        body: 'Open Team to create a login: name, username and role. Cue shows a one-time ticket with a starting password. Send it to them, and they choose their own password when they first sign in.',
-      },
-      {
-        target: 'team',
-        title: 'Roles and forgotten passwords',
-        body: 'Change anyone’s role from the same list. Admin manages logins, Member edits work, Viewer reads and comments. If someone forgets a password, Reset password gives you a new ticket for them.',
+        body: 'Open Team to create a login: name, username and role (Admin manages logins, Member edits work, Viewer reads and comments). Cue shows a one-time ticket with a starting password; they choose their own when they first sign in. Change roles or reset a password from the same list.',
       },
       {
         target: 'new-board',
@@ -61,8 +56,8 @@ function steps(kind: TourKind, name: string, viewer: boolean): Step[] {
     {
       title: `Welcome to Cue, ${first}`,
       body: viewer
-        ? 'Cue is where the team keeps its work. You have view-only access: you can read everything and comment, but not edit. Here is a one-minute tour.'
-        : 'Cue is where the team keeps its work: items with owners, dates and updates. Here is a one-minute tour.',
+        ? 'Cue is where the team keeps its work. You have view-only access: you can read everything and comment, but not edit. Here is a short tour.'
+        : 'Cue is where the team keeps its work: items with owners, dates and updates. Here is a short tour.',
     },
     ...everyone,
   ]

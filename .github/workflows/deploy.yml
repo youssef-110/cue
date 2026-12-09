@@ -1,4 +1,7 @@
-name: Deploy to GitHub Pages
+name: GitHub Pages (redirect to Cloudflare)
+
+# Cue now runs on Cloudflare (see cloudflare.yml). The old GitHub Pages address only serves
+# pages-redirect/, which sends people (with their settings and sign-in) to the new address.
 
 on:
   push:
@@ -20,17 +23,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - name: Build
-        run: npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: pages-redirect
 
   deploy:
     needs: build

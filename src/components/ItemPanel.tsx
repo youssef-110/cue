@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { formatDistanceToNow } from 'date-fns'
-import { Copy, Heart, MessageCircle, MoreHorizontal, Reply, Send, Trash2, X, Plus, Archive, Bell, BellOff, RotateCcw } from 'lucide-react'
+import { toast } from 'sonner'
+import { Copy, Heart, Link2, MessageCircle, MoreHorizontal, Reply, Send, Trash2, X, Plus, Archive, Bell, BellOff, RotateCcw } from 'lucide-react'
 import { addItem, addUpdate, archiveItems, deleteItems, duplicateItem, isLive, openItem, remove, renameItem, restoreItems, setValue, subscribersOf, toggleLike, toggleSubscribe, useCanEdit, useStore, wantActivity } from '../lib/store'
 import { Avatar, Button, EditableText, MenuItem, Popover, cx } from './ui'
 import { Cell } from './cells'
@@ -127,6 +128,14 @@ function PanelBody({ itemId }: { itemId: string }) {
                 {subscribed ? 'Subscribed' : 'Subscribe'}
               </button>
             )}
+            <button
+              onClick={() => navigator.clipboard.writeText(location.href).then(() => toast.success('Link copied'))}
+              aria-label="Copy link to this item"
+              title="Copy link"
+              className={cx(BAND_BTN, 'w-8 justify-center px-0')}
+            >
+              <Link2 />
+            </button>
             <button ref={menuRef} hidden={!editable} onClick={() => setMenu(true)} aria-label="Item options" title="Item options" className={cx(BAND_BTN, 'w-8 justify-center px-0')}>
               <MoreHorizontal />
             </button>

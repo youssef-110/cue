@@ -158,7 +158,6 @@ export function importTable(rows: string[][], workspaceId: string, name: string)
     id: uid('b_'),
     workspaceId,
     name,
-    icon: '📥',
     columns: cols,
     groups,
     views: [

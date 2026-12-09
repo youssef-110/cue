@@ -240,6 +240,26 @@ const SECTIONS: Section[] = [
     ),
   },
   {
+    id: 'claude',
+    title: 'Claude',
+    body: (
+      <>
+        <P>
+          Connect Claude to Cue and ask about your work in plain words (“what is overdue on Marketing?”), or have it add items, change status, owners and dates, and
+          comment. Claude acts as you: it sees only the boards you can see, a viewer stays a viewer, and the board log shows its changes as yours, marked “via Claude”.
+        </P>
+        <Steps
+          items={[
+            <>Open your name at the bottom left, then the <B>Claude</B> section, and copy the connector address.</>,
+            <>In Claude (claude.ai or the desktop app) go to <B>Settings → Connectors → Add custom connector</B> and paste it. In Claude Code, copy the command shown instead.</>,
+            <>Claude opens Cue and asks you to allow it. Click <B>Allow</B>.</>,
+          ]}
+        />
+        <P>To cut Claude off, open the same section and click <B>Disconnect</B>. Leaving the team also ends every connection you made.</P>
+      </>
+    ),
+  },
+  {
     id: 'private',
     title: 'Private boards',
     body: (
@@ -324,9 +344,9 @@ export function HelpPage() {
   const go = (id: string) => document.getElementById(`help-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   return (
     <div className="h-full overflow-y-auto">
-      <header className="band border-b border-on-signal/20 bg-signal text-on-signal">
+      <header className="band border-b-2 border-ink bg-signal text-on-signal dark:border-line-strong">
         <div className="mx-auto max-w-5xl px-6 pb-6 pt-8 sm:px-8">
-          <h1 className="caps text-[34px] font-bold leading-none sm:text-[44px]">Help</h1>
+          <h1 className="caps text-[30px] font-bold leading-[1.02] tracking-[0.015em] sm:text-[44px]">Help</h1>
           <p className="mt-2 max-w-[60ch] text-[15px]">How Cue works, what each role can do{isAdmin ? ', and how to manage the team' : ''}.</p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button variant="primary" onClick={() => startTour('member')}>

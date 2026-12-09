@@ -14,7 +14,7 @@ type Lab = keyof typeof L
 function Chip({ l }: { l: Lab }) {
   const x = L[l]
   return (
-    <span className="caps inline-block rounded-sm px-1 pt-[2px] pb-px text-[9.5px] leading-none font-semibold tracking-[0.06em]" style={{ background: x.c, color: 'ink' in x ? '#121212' : '#fff' }}>
+    <span className="caps inline-block rounded-sm px-1 pt-[2px] pb-px text-[9.5px] leading-none font-semibold tracking-[0.06em]" style={{ background: x.c, color: 'ink' in x ? '#121211' : '#fff' }}>
       {x.t}
     </span>
   )
@@ -56,7 +56,7 @@ export function TableMock() {
           </span>
           <span className="truncate pr-2 text-[11.5px]">
             {name}
-            {late && <span className="ml-1.5 rounded-sm bg-alert px-1 py-px font-mono text-[9px] text-white">+2d</span>}
+            {late && <span className="ml-1.5 rounded-sm bg-alert px-1 py-px font-mono text-[9px] text-on-alert">+2d</span>}
           </span>
           <Chip l={l} />
         </div>
@@ -141,7 +141,7 @@ export function CalendarMock() {
             <div key={n} className={cx('h-[34px] overflow-hidden border-r border-b border-line px-1 pt-0.5', n === 19 && 'bg-accent-soft')}>
               <span className={cx('font-mono text-[9px]', n === 19 ? 'font-semibold text-accent' : 'text-faint')}>{n > 30 ? n - 30 : n}</span>
               {e && (
-                <div className="mt-px truncate rounded-[2px] px-0.5 text-[8.5px] font-medium" style={{ background: L[e[1]].c, color: 'ink' in L[e[1]] ? '#121212' : '#fff' }}>
+                <div className="mt-px truncate rounded-[2px] px-0.5 text-[8.5px] font-medium" style={{ background: L[e[1]].c, color: 'ink' in L[e[1]] ? '#121211' : '#fff' }}>
                   {e[0]}
                 </div>
               )}

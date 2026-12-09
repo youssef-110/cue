@@ -318,7 +318,7 @@ export function RowsEditor<T extends { id: string }>({
             ))}
             {!rows.length && (
               <tr>
-                <td colSpan={cols.length + 1} className="px-2 py-3 text-[13px] text-faint">Nothing here yet.</td>
+                <td colSpan={cols.length + 1} className="px-2 py-3 text-[13px] text-faint">No rows yet.</td>
               </tr>
             )}
           </tbody>

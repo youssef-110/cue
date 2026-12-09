@@ -75,7 +75,7 @@ export function Automations({ board, open, onClose }: { board: Board; open: bool
   return (
     <Modal open={open} onClose={onClose} title="Automations" width={800}>
       <div className="p-6">
-        <p className="mb-4 text-[14px] text-muted">Let the board do the busywork. Rules run instantly for everyone on the team.</p>
+        <p className="mb-4 text-[14px] text-muted">Rules run for everyone on this board, as soon as their trigger happens.</p>
         <h3 className="caps mb-2 text-[15px] font-bold tracking-[0.1em]">
           Rules <span className="ml-1 font-mono text-[12px] font-medium normal-case tracking-normal text-muted">{board.automations.length}</span>
         </h3>

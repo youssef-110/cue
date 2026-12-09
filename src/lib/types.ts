@@ -128,7 +128,7 @@ export interface Board {
   workspaceId: string
   name: string
   description?: string
-  icon?: string // emoji
+  icon?: string // old boards only; no longer shown
   columns: Column[]
   groups: Group[]
   views: View[]

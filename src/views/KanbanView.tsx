@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { DndContext, DragOverlay, PointerSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { motion } from 'motion/react'
 import { differenceInCalendarDays, format, parseISO } from 'date-fns'
-import { Check, ChevronDown, Columns3, Plus } from 'lucide-react'
+import { Check, ChevronDown, Plus } from 'lucide-react'
 import { addItem, labelOf, openItem, setValue, updateBoard, useCanEdit, useStore } from '../lib/store'
 import { today } from '../lib/seed'
 import type { Board, Column, Item, User, View } from '../lib/types'
@@ -42,11 +42,10 @@ export function ColumnPicker({ board, view, columns, current, label }: { board: 
   )
 }
 
-export function EmptyView({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
+export function EmptyView({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="grid h-full place-items-center p-8">
       <div className="max-w-sm text-center">
-        <div className="mx-auto mb-4 grid size-10 place-items-center rounded-lg border border-line bg-panel text-muted [&>svg]:size-5">{icon}</div>
         <h3 className="caps text-[20px] leading-tight font-bold text-fg">{title}</h3>
         <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{children}</p>
       </div>
@@ -98,7 +97,7 @@ export function Departure({ date, overdue }: { date: string; overdue?: boolean }
       <span className={cx('text-[11px] uppercase', overdue ? 'text-alert' : 'text-faint')}>{format(d, 'EEE')}</span>
       <span className="text-[15px] leading-none font-semibold">{format(d, 'dd')}</span>
       <span className={cx('text-[11px] uppercase', overdue ? 'text-alert' : 'text-faint')}>{format(d, 'MMM')}</span>
-      {late > 0 && <span className="ml-1 self-center rounded-sm bg-alert px-1 py-px text-[10.5px] font-semibold text-white dark:text-ink">+{late}d</span>}
+      {late > 0 && <span className="ml-1 self-center rounded-sm bg-alert px-1 py-px text-[10.5px] font-semibold text-on-alert">+{late}d</span>}
       {isToday && !overdue && <span className="caps ml-1 self-center rounded-sm border border-fg px-1 text-[10.5px] leading-[14px] font-semibold tracking-[0.12em]">Today</span>}
     </span>
   )
@@ -200,7 +199,7 @@ export function KanbanView({ board, items, view }: { board: Board; items: Item[]
   const status = statusCols.find((c) => c.id === view.columnId) ?? statusCols[0]
   if (!status)
     return (
-      <EmptyView icon={<Columns3 />} title="Nothing to stack by yet">
+      <EmptyView title="Nothing to stack by yet">
         Kanban groups items by a status column. Add a status column to this board and your items will line up here as cards.
       </EmptyView>
     )

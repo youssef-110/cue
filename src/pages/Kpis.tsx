@@ -130,7 +130,7 @@ function Band({ k, list, editable, today }: { k?: Kpi; list: Kpi[]; editable: bo
             <span>
               <b className="font-semibold">{met}</b> of <b className="font-semibold">{rows.length}</b> targets met
             </span>
-            <span className={cx(late ? 'rounded-sm bg-alert px-1.5 py-0.5 text-white' : 'opacity-80')}>
+            <span className={cx(late ? 'rounded-sm bg-alert px-1.5 py-0.5 text-on-alert' : 'opacity-80')}>
               <b className="font-semibold">{late}</b> late
             </span>
             <span className="opacity-80" title={k.updatedBy && users[k.updatedBy] ? `Last change by ${users[k.updatedBy].name}` : undefined}>

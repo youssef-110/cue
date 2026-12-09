@@ -53,7 +53,7 @@ function useTheme() {
 function Actions() {
   return (
     <div className="flex flex-wrap gap-3">
-      <a href={APP_URL} className="inline-flex h-12 items-center gap-2 rounded-md bg-ink px-5 text-[16px] font-semibold text-on-ink transition-colors hover:bg-[#2a2a27]">
+      <a href={APP_URL} className="inline-flex h-12 items-center gap-2 rounded-md bg-ink px-5 text-[16px] font-semibold text-on-ink transition-colors hover:bg-ink/85">
         Open the team workspace
         <ArrowRight className="size-4" aria-hidden />
       </a>
@@ -101,7 +101,7 @@ function Hero() {
 
           <div className="mt-8 grid gap-x-12 gap-y-7 sm:mt-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
             <p className="max-w-[44ch] text-[19px] leading-[1.45] font-medium text-pretty sm:text-[21px]">
-              Cue is the free, open-source work manager the Deep Echo team runs its day on. Boards, ten views and automations, with every deadline read like a train time.
+              Cue is the free, open-source work manager the Deep Echo team runs its day on: boards, views and small automations that handle the follow-ups.
             </p>
             <div>
               <Actions />

@@ -46,13 +46,13 @@ The team's hosted workspace is private. There is no public sign-up: the team's a
 - Milestones can count themselves from investor money, the whole round, or accounts that reached a pipeline stage; the nearest open deadline is called out at the top
 - Edit any panel in place as a small table; amounts accept 2,600, 12k or 1.2M
 - **TV board**: full screen as a lit departure board with split-flap figures, updating live and keeping the screen awake
-- Private to their maker until shared (admins can always open them), enforced by the Firestore rules
+- Private to their maker until shared (admins can always open them), enforced on the server
 
 **Calendar**
 - The team's schedule in one place, in Day, Week and Month views, with a line for now and overlapping events side by side
 - Drag to create (snaps to 15 minutes), drag to move, drag the bottom edge to resize, and delete with undo
 - Weekly repeats on chosen weekdays with an optional end date; changing one date asks "this event" or "all events"
-- Everyone sees everyone's events, each person in their own colour, with a per-person filter; you edit only your own, enforced by the Firestore rules
+- Everyone sees everyone's events, each person in their own colour, with a per-person filter; you edit only your own, enforced on the server
 - Times keep their wall clock across daylight-saving changes and show in each viewer's own time zone
 
 **Working together**
@@ -68,7 +68,7 @@ The team's hosted workspace is private. There is no public sign-up: the team's a
 **Accounts** (team mode)
 - Username and password logins created by an admin; no public sign-up
 - Admin, member and viewer roles; role changes apply live
-- Private boards: shared with chosen people only, enforced by the Firestore rules (admins can always open them)
+- Private boards: shared with chosen people only, enforced on the server (admins can always open them)
 - Email notifications: each person connects their email with a 6-digit code; the team server sends assignments, mentions and replies through Resend or SMTP
 - Welcome tour for everyone, an admin tour, and a built-in Help page
 - The admin resets forgotten passwords; people choose their own password at their next sign-in
@@ -91,16 +91,17 @@ Open <http://localhost:5173/app.html>. With no Firebase config, Cue runs in **lo
 
 The website lives at <http://localhost:5173/> (`index.html`); the product is `app.html`.
 
-## Team mode with Firebase
+## Team mode
 
-Team mode shares boards in realtime and puts the workspace behind admin-created logins. It runs on a free Firebase project (Spark plan) plus one small serverless function for account management.
+Team mode shares boards in realtime and puts the workspace behind admin-created logins. It runs free:
 
-Logins are usernames. Firebase Auth needs an email address, so each username is stored as `<username>@cue.invalid`, a reserved domain: no mail is ever sent.
+- **Cloudflare Worker** ([`worker/`](worker)): serves the app and keeps the team's data in one SQLite Durable Object. Every write is checked by the same access rules the app shows (viewers read and comment, private boards stay private), and changes reach everyone over a WebSocket.
+- **Firebase Auth** (Spark plan): logins and password-reset emails only. It holds no board data.
+- **Team server** ([`api/team.ts`](api/team.ts), Vercel): creates and removes logins and sends notification emails.
 
-1. **Create a project** at [console.firebase.google.com](https://console.firebase.google.com).
-2. **Turn on sign-in:** Build → Authentication → Get started → **Email/Password** → Enable.
-3. **Create the database:** Build → Firestore Database → Create database → **production mode**.
-4. **Register a web app:** Project settings → Your apps → Web (`</>`). Copy the config into `.env.production` (and `.env.local` for development). See [`.env.example`](.env.example).
+Logins are usernames. Firebase Auth needs an email address, so each username is stored as `<username>@cue.invalid`, a reserved domain, until the person connects a real address.
+
+1. **Firebase sign-in.** Create a project at [console.firebase.google.com](https://console.firebase.google.com), turn on **Email/Password** sign-in, turn off **Enable create (sign-up)** under Authentication → Settings → User actions, and add your Worker's host under **Authorized domains**. Register a web app and copy its config into `.env.production` (see [`.env.example`](.env.example)).
 
    ```bash
    VITE_FIREBASE_API_KEY=...
@@ -109,50 +110,40 @@ Logins are usernames. Firebase Auth needs an email address, so each username is 
    VITE_FIREBASE_APP_ID=...
    ```
 
-5. **Deploy the security rules** with the owner's login. Pick the owner's username now; the rules only let that login claim a fresh workspace.
+2. **The Worker.** Edit `account_id`, `FIREBASE_PROJECT`, `FIREBASE_API_KEY`, `APP_URL` and the `VERCEL_*` values in [`wrangler.jsonc`](wrangler.jsonc). Set the owner's login as a secret (only that login can claim a fresh workspace), then build and deploy:
 
    ```bash
-   npx firebase login
-   npx firebase use your-project
-   TIDELINE_OWNER_EMAIL=yourname@cue.invalid npm run deploy:rules
+   npx wrangler secret put OWNER_EMAIL     # e.g. yourname@cue.invalid
+   npm run build
+   npx wrangler deploy
    ```
 
-6. **Deploy the admin server.** Browsers cannot create accounts or change another person's password, so the admin's Team screen calls [`api/team.ts`](api/team.ts), a Vercel serverless function. It checks that the caller is a signed-in admin before doing anything. It needs **no key file**: Vercel's per-request OIDC token is exchanged for Google credentials through workload identity federation.
+   The free Workers plan is enough for a small team. No domain is needed: the app is at `https://<worker>.<subdomain>.workers.dev/app`.
 
-   - In Google Cloud (your Firebase project): enable the IAM, IAM Service Account Credentials and Security Token Service APIs; create a service account with **Firebase Authentication Admin** and **Cloud Datastore User**; create a workload identity pool `vercel` with an OIDC provider `vercel` (issuer `https://oidc.vercel.com/<team-slug>`, audience `https://vercel.com/<team-slug>`, mapping `google.subject = assertion.sub`, condition `assertion.sub == "owner:<team-slug>:project:<project>:environment:production"`); grant that principal **Workload Identity User** on the service account.
+3. **The team server.** Browsers cannot create accounts or change another person's password, so the Team screen calls `api/team.ts` on Vercel. It needs **no key file**: Vercel's per-request OIDC token is exchanged for Google credentials through workload identity federation, and the same token proves the server to the Worker.
+
+   - In Google Cloud (your Firebase project): enable the IAM, IAM Service Account Credentials and Security Token Service APIs; create a service account with **Firebase Authentication Admin**; create a workload identity pool `vercel` with an OIDC provider `vercel` (issuer `https://oidc.vercel.com/<team-slug>`, audience `https://vercel.com/<team-slug>`, mapping `google.subject = assertion.sub`, condition `assertion.sub == "owner:<team-slug>:project:<project>:environment:production"`); grant that principal **Workload Identity User** on the service account.
    - Edit the project number, project id and service-account email at the top of `api/team.ts`.
-   - On Vercel set `ALLOWED_ORIGINS`: a comma-separated list of the origins your site is served from.
+   - On Vercel set `WORKER_URL` (the Worker's address), `APP_URL` (the app's address, for links in emails) and `ALLOWED_ORIGINS` (the Worker's origin).
+   - For email notifications set `RESEND_API_KEY` (and `MAIL_FROM` once your domain is verified in Resend), or SMTP: `SMTP_USER` and `SMTP_PASS`, plus `SMTP_HOST` and `SMTP_PORT` for a provider other than Gmail.
+   - Build the app with `VITE_ADMIN_API` set to the function's full URL.
 
-   - Optional, for email notifications: set `RESEND_API_KEY` on Vercel (and `MAIL_FROM`, e.g. `Cue <cue@your-domain.com>`, once your domain is verified in Resend). Or use SMTP: set `SMTP_USER` and `SMTP_PASS`. A Gmail address with an [app password](https://myaccount.google.com/apppasswords) works; for another provider also set `SMTP_HOST` and `SMTP_PORT`. Set `APP_URL` to your app's address so email links point to it.
+4. **Set up the owner.** In Firebase → Authentication → Users → **Add user**, add the owner login from step 2 with your own password. Open the app, sign in and press **Claim workspace**. This works once; that login becomes the admin.
+5. **Create the team's logins** from the **Team** screen: a username, a name, a role (admin, member or viewer) and a starting password. Each person picks their own password at first sign-in. Anyone with a connected email can reset a forgotten password from the sign-in screen; admins can also reset it from the Team screen.
 
-   The app calls `/api/team` by default, which works when the site and the function are deployed together. If the site is hosted elsewhere, such as GitHub Pages, set `VITE_ADMIN_API` to the function's full URL at build time.
+Run the whole stack locally with the Firebase Auth emulator, `npx wrangler dev` (put `EMULATOR=1`, `OWNER_EMAIL` and `APP_URL=http://localhost:8787/app` in a `.dev.vars` file) and `npm run dev -- --mode emu`. `node --test tests/*-cf.test.mjs` runs the Worker's rules, sign-in and Claude-tool tests.
 
-7. **Set up the owner.** In Firebase → Authentication → **Settings → User actions**, turn off **Enable create (sign-up)** so no browser can create accounts. Then in **Authentication → Users → Add user**, add `<username>@cue.invalid` (the owner login from step 5) with your own password. Open the app, sign in with that username and press **Claim workspace**. This works once; that login becomes the admin.
-8. **Create the team's logins** from the **Team** screen: a username, a name, a role (admin, member or viewer) and a starting password. Hand the details over yourself. Each person picks their own password at first sign-in. Forgotten passwords are reset from the same screen, and removing someone signs them out and deletes their login.
+## Claude
 
-Access is enforced by [`firestore.rules`](firestore.rules): only team members can read or write, viewers can only read, comments and activity are bound to their author, and only the server function manages accounts. The web config is not a secret; the rules are what protect the data. Test them locally with `npm run test:rules` (needs Java), or run the whole app against local emulators with `npm run emulators` plus a `.env.local` that sets `VITE_FIREBASE_EMULATOR=1`.
+Cue is also an MCP server, so people can use their boards from Claude. The connector address is `https://<your-worker>/mcp`; each person connects it once from their profile (**Claude** section), which shows the steps for the Claude apps and Claude Code. Claude signs in through Cue (OAuth), acts as that person under the same rules as the app, and its changes show in the board log marked "via Claude". People can disconnect it from the same place.
+
+Tools: list boards, list and search items, my work, read an item, list people, create and update items, comment.
 
 ## Deploy
 
-`npm run build` produces a static site in `dist/` (with `base: './'`, so it works from any sub-path). Any static host works. In Firebase → Authentication → Settings → **Authorized domains**, add the domain you deploy to.
+[`.github/workflows/cloudflare.yml`](.github/workflows/cloudflare.yml) tests, builds and deploys the Worker on every push to `main`. It needs one repository secret, `CLOUDFLARE_API_TOKEN`: a Cloudflare API token from the **Edit Cloudflare Workers** template, scoped to your account.
 
-### GitHub Pages
-
-A workflow is included at [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). It builds and deploys on every push to `main`, and can be run by hand from the Actions tab.
-
-1. In your repository, go to **Settings → Pages** and set **Source** to **GitHub Actions**.
-2. Commit your `.env.production` (the Firebase web config, plus `VITE_ADMIN_API` for team mode), or leave it out to deploy in local mode.
-3. Push to `main`.
-
-Your site will be at `https://<user>.github.io/<repo>/`, with the app at `.../app.html`. GitHub Pages serves static files only, so the admin server needs to run somewhere else, such as Vercel.
-
-### Vercel
-
-Import the repository in Vercel. It detects Vite (build command `npm run build`, output directory `dist`) and deploys `api/team.ts` as a function next to the site. Add `ALLOWED_ORIGINS` in the project's environment variables and set up workload identity as in step 6. From the command line:
-
-```bash
-npx vercel --prod
-```
+The site can also run on any static host in local mode (`npm run build`, then serve `dist/`).
 
 ## Keyboard shortcuts
 
@@ -170,7 +161,7 @@ npx vercel --prod
 
 - [React 19](https://react.dev) and TypeScript
 - [Vite](https://vite.dev) (multi-page: `index.html` for the site, `app.html` for the app)
-- [Tailwind CSS v4](https://tailwindcss.com), with Barlow, Barlow Condensed and JetBrains Mono self-hosted through Fontsource
+- [Tailwind CSS v4](https://tailwindcss.com), with Geist and Geist Mono self-hosted through Fontsource
 - [Motion](https://motion.dev) for animation
 - [Zustand](https://zustand.docs.pmnd.rs) for state
 - [dnd-kit](https://dndkit.com) for drag and drop
@@ -178,7 +169,8 @@ npx vercel --prod
 - [Recharts](https://recharts.org) for dashboard charts
 - [read-excel-file](https://gitlab.com/catamphetamine/read-excel-file) for .xlsx import
 - [date-fns](https://date-fns.org), [lucide-react](https://lucide.dev) icons, [Sonner](https://sonner.emilkowal.ski) toasts
-- [Firebase](https://firebase.google.com) (Auth, Firestore) for team mode, and `firebase-admin` in the admin server
+- [Cloudflare Workers](https://workers.cloudflare.com) and a SQLite Durable Object for the team's data, [`@cloudflare/workers-oauth-provider`](https://github.com/cloudflare/workers-oauth-provider) for the Claude connector
+- [Firebase Auth](https://firebase.google.com) for logins, and `firebase-admin` in the team server
 
 ## Project structure
 
@@ -187,10 +179,11 @@ npx vercel --prod
 ├── index.html               # Website entry
 ├── app.html                 # Product entry
 ├── public/                  # Static assets (favicon, social card)
-├── api/team.ts              # Admin server: create logins, reset passwords, roles, removal
-├── firestore.rules          # Who can read/write what in team mode
-├── scripts/build-rules.mjs  # Fills the owner login into the rules before deploy
-├── tests/                   # Rules tests (npm run test:rules), KPI, calendar and markdown tests
+├── wrangler.jsonc           # Cloudflare Worker config
+├── worker/                  # The Worker: team data (Durable Object), access rules, sign-in checks, Claude connector (MCP)
+├── api/team.ts              # Team server (Vercel): create and remove logins, notification emails
+├── firestore.rules          # Old Firestore rules, kept as the reference the Worker's rules were ported from
+├── tests/                   # Rules, sync, Claude tools, KPI, calendar and markdown tests
 ├── src/
 │   ├── main.tsx             # App bootstrap
 │   ├── App.tsx              # App shell and routing between pages
@@ -200,10 +193,11 @@ npx vercel --prod
 │   ├── pages/               # Board, Calendar, Docs, KPIs, My work, Inbox, Archive, sign-in and other pages
 │   ├── kpi/                 # KPI board panels, marks and the TV board
 │   ├── calendar/            # Team calendar: time grid, month view, event editor
-│   ├── lib/                 # Types, store, sync (local and Firebase), team, KPI and calendar models, seed data, CSV
+│   ├── lib/                 # Types, store, sync (local and Cloudflare), team, KPI and calendar models, seed data, CSV
 │   └── landing/             # Website components
 └── .github/workflows/
-    └── deploy.yml           # Build and deploy to GitHub Pages
+    ├── cloudflare.yml       # Test, build and deploy the Worker on push
+    └── deploy.yml           # GitHub Pages: forwards the old address to Cloudflare
 ```
 
 ## Contributing

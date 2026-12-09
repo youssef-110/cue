@@ -39,7 +39,7 @@ export const useStore = create<State>(() => ({
   adapter: null,
   meId: '',
   route: parseHash(),
-  openItemId: null,
+  openItemId: itemInHash(),
   paletteOpen: false,
   isAdmin: false,
   role: 'admin',
@@ -50,8 +50,12 @@ const get = useStore.getState
 const set = useStore.setState
 
 // ---------- routing (hash based, works on any static host) ----------
+// an open item rides along as ?item=<id>, so a copied link or a reload opens it again
+function itemInHash() {
+  return new URLSearchParams(location.hash.split('?')[1] ?? '').get('item')
+}
 function parseHash(): Route {
-  const [, page, id, viewId] = location.hash.replace(/^#\/?/, '/').split('/')
+  const [, page, id, viewId] = location.hash.split('?')[0].replace(/^#\/?/, '/').split('/')
   if (page === 'board' && id) return { page: 'board', boardId: id, viewId }
   if (page === 'dashboards') return { page: 'dashboards', id: id || undefined }
   if (page === 'kpis') return { page: 'kpis', id: id || undefined }
@@ -75,9 +79,14 @@ export function navigate(route: Route) {
   if (location.hash !== hash) history.pushState(null, '', hash)
   set({ route })
 }
-window.addEventListener('popstate', () => set({ route: parseHash() }))
+window.addEventListener('popstate', () => set({ route: parseHash(), openItemId: itemInHash() }))
 
-export const openItem = (id: string | null) => set({ openItemId: id })
+export function openItem(id: string | null) {
+  set({ openItemId: id })
+  const base = location.hash.split('?')[0] || '#/'
+  const hash = id ? `${base}?item=${id}` : base
+  if (location.hash !== hash) history.replaceState(null, '', hash)
+}
 export const setPalette = (open: boolean) => set({ paletteOpen: open })
 export function setTheme(theme: 'light' | 'dark') {
   localStorage.setItem('tideline:theme', theme)

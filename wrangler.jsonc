@@ -1,11 +1,27 @@
-// Cue on the DeepEcho Cloudflare account: static files only (dist/), data stays in Firebase.
+// Cue on the DeepEcho Cloudflare account: the built app (dist/) plus the team's data in a Durable Object.
 // No custom domain on purpose: served at the account's workers.dev address.
-// Deploy: npm run deploy:cf  (wrangler logged in as a DeepEcho account member)
+// Deploy: npm run deploy:cf (wrangler logged in as a DeepEcho account member), or push to main (GitHub Actions).
+// One secret lives on Cloudflare, not here: OWNER_EMAIL (the login that may claim a fresh workspace).
 {
   "name": "cue",
   "account_id": "2348085cd719a2359a89f655d90c09cb",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./dist" },
+  "compatibility_flags": ["global_fetch_strictly_public"], // Claude connector: client metadata documents are fetched from the public internet only
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*", "/mcp", "/mcp/*", "/authorize", "/oauth/*", "/.well-known/*"] },
+  "durable_objects": { "bindings": [{ "name": "TEAM", "class_name": "Team" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Team"] }],
+  "vars": {
+    "FIREBASE_PROJECT": "tideline-97832",
+    // the public web key (also in .env.production): Firebase emails reset links through it
+    "FIREBASE_API_KEY": "AIzaSyDHp_oQ47UV6jqum6TbZ9PUnc_nAYJLCgU",
+    "APP_URL": "https://cue.mark-348.workers.dev/app",
+    // the team server: Vercel's OIDC token for project cue-team-api (same trust as Google workload identity)
+    "VERCEL_ISS": "https://oidc.vercel.com/hex8",
+    "VERCEL_AUD": "https://vercel.com/hex8",
+    "VERCEL_SUB": "owner:hex8:project:cue-team-api:environment:production"
+  },
   "workers_dev": true,
-  "preview_urls": false
+  "preview_urls": false,
+  "observability": { "enabled": true }
 }

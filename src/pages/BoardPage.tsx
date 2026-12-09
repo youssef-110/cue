@@ -56,14 +56,13 @@ const VIEW_META: Record<View['type'], { icon: typeof Table2; label: string }> = 
   kanban: { icon: Kanban, label: 'Kanban' },
   timeline: { icon: ChartGantt, label: 'Timeline' },
   calendar: { icon: CalendarDays, label: 'Calendar' },
-  chart: { icon: ChartPie, label: 'Dashboard' },
+  chart: { icon: ChartPie, label: 'Chart' },
   workload: { icon: ChartColumnBig, label: 'Workload' },
   cards: { icon: LayoutGrid, label: 'Cards' },
   form: { icon: ClipboardList, label: 'Form' },
   files: { icon: Paperclip, label: 'Files' },
 }
 const IN_PROGRESS = /progress|working|doing|review|drafting|negotiat/i
-const EMOJI = ['📋', '✅', '💼', '🚀', '📣', '🎯', '🧠', '🛠️', '📈', '💡', '🎨', '🔬', '🤝', '🗂️', '⚡', '🌊']
 
 // controls that sit on the yellow station sign
 const BAND_ICON = 'grid size-8 place-items-center rounded-md text-on-signal transition-colors hover:bg-on-signal/10 [&>svg]:size-4'
@@ -171,7 +170,7 @@ export function BoardPage({ boardId, viewId }: { boardId: string; viewId?: strin
       <header className="band min-w-0 border-b-2 border-ink bg-signal px-4 pt-4 text-on-signal sm:px-8 dark:border-line-strong">
         <div className="flex items-center gap-2 sm:gap-4">
           <div className="caps flex min-w-0 flex-1 items-center gap-2 text-[12.5px] font-semibold tracking-[0.12em]">
-            <BoardIconPicker value={board.icon ?? '📋'} onChange={(icon) => updateBoard(board.id, { icon })} disabled={!editable} />
+            <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-sm bg-ink text-[13px] font-bold text-signal">{board.name.slice(0, 1)}</span>
             <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2">
               <button onClick={() => navigate({ page: 'home' })} className="hidden truncate text-on-signal/80 transition-colors hover:text-on-signal hover:underline sm:inline">
                 {workspace?.name ?? 'Workspace'}
@@ -326,42 +325,13 @@ function StatusLine({ total, moving, delayed, now }: { total: number; moving: nu
       <span>
         <b className="font-semibold">{moving}</b> in progress
       </span>
-      <span className={cx(delayed ? 'rounded-sm bg-alert px-1.5 py-0.5 text-white' : 'opacity-80')}>
+      <span className={cx(delayed ? 'rounded-sm bg-alert px-1.5 py-0.5 text-on-alert' : 'opacity-80')}>
         <b className="font-semibold">{delayed}</b> delayed
       </span>
       <time dateTime={now.toISOString()} className="opacity-80">
         {format(now, 'EEE d MMM HH:mm')}
       </time>
     </p>
-  )
-}
-
-function BoardIconPicker({ value, onChange, disabled }: { value: string; onChange: (v: string) => void; disabled?: boolean }) {
-  const ref = useRef<HTMLButtonElement>(null)
-  const [open, setOpen] = useState(false)
-  return (
-    <>
-      <button
-        ref={ref}
-        disabled={disabled}
-        onClick={() => setOpen(true)}
-        aria-label="Change board icon"
-        title={disabled ? undefined : 'Change board icon'}
-        className="grid size-7 shrink-0 place-items-center rounded-sm bg-ink text-[14px] leading-none ring-offset-2 ring-offset-signal transition-shadow enabled:hover:ring-2 enabled:hover:ring-ink/30"
-      >
-        {value}
-      </button>
-      <Popover anchor={ref.current} open={open} onClose={() => setOpen(false)} width={232}>
-        <div className="caps px-1.5 pb-1.5 pt-1 text-[12px] font-semibold tracking-[0.12em] text-muted">Board icon</div>
-        <div className="grid grid-cols-6 gap-0.5">
-          {EMOJI.map((e) => (
-            <button key={e} onClick={() => (onChange(e), setOpen(false))} aria-pressed={e === value} className={cx('grid size-9 place-items-center rounded-sm text-[18px]', e === value ? 'bg-accent-soft ring-1 ring-inset ring-accent' : 'hover:bg-hover')}>
-              {e}
-            </button>
-          ))}
-        </div>
-      </Popover>
-    </>
   )
 }
 

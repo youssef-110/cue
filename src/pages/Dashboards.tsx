@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, Check, LayoutDashboard, Plus, Settings2, Trash2, X 
 import { isLive, labelOf, navigate, openItem, put, remove, useCanEdit, useStore, visibleItem } from '../lib/store'
 import { COLORS, today, uid } from '../lib/seed'
 import type { Board, Dashboard, Item, Widget, WidgetType } from '../lib/types'
-import { Button, EditableText, MenuItem, Popover, cx } from '../components/ui'
+import { Button, EditableText, MenuItem, PageBand, Popover, cx } from '../components/ui'
 import { DueTime } from '../components/departure'
 
 const WIDGETS: { type: WidgetType; label: string; make: () => Partial<Widget> }[] = [
@@ -67,19 +67,19 @@ export function Dashboards({ id }: { id?: string }) {
   }
 
   return (
-    <div className="h-full overflow-y-auto px-8 py-8">
-      <div className="mx-auto max-w-6xl">
-        <div className="mb-5 flex items-end justify-between gap-4">
-          <div>
-            <h1 className="caps text-[34px] font-bold leading-none">Dashboards</h1>
-            <p className="mt-2 text-[14px] text-muted">Numbers and charts across several boards.</p>
-          </div>
-          {editable && (
+    <div className="h-full overflow-y-auto">
+      <PageBand
+        title="Dashboards"
+        sub="Numbers and charts across several boards."
+        aside={
+          editable && (
             <Button variant="primary" onClick={create}>
               <Plus /> New dashboard
             </Button>
-          )}
-        </div>
+          )
+        }
+      />
+      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-8">
         {list.length > 1 && (
           <div role="tablist" className="mb-5 flex flex-wrap gap-1 border-b border-line">
             {list.map((d) => (
@@ -190,7 +190,7 @@ function DashboardBody({ dash }: { dash: Dashboard }) {
             last={i === dash.widgets.length - 1}
           />
         ))}
-        {!dash.widgets.length && <p className="text-[13px] text-muted">No widgets. Add one to get started.</p>}
+        {!dash.widgets.length && <p className="text-[13px] text-muted">This dashboard is empty. Add a widget to show a number or chart.</p>}
       </div>
     </>
   )

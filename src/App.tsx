@@ -4,15 +4,15 @@ import { Toaster, toast } from 'sonner'
 import { useShallow } from 'zustand/react/shallow'
 import { checkDateAutomations, init, openItem, setNotifyHook, setPalette, setTheme, undo, useStore } from './lib/store'
 import { onAuthStateChanged, signOut } from 'firebase/auth'
-import { disableNetwork, enableNetwork } from 'firebase/firestore'
-import { auth, cloudAdapter, db, localAdapter } from './lib/sync'
-import { checkAccess, emailNotifications, watchMyMembership } from './lib/team'
+import { auth, localAdapter } from './lib/sync'
+import { openCloud } from './lib/cloud'
+import { emailNotifications } from './lib/team'
 import { pauseWhenAway } from './lib/away'
 import { liveBuild, reloadWhenStale } from './lib/fresh'
 import { Sidebar } from './components/Sidebar'
 import { ItemPanel } from './components/ItemPanel'
 import { CommandPalette } from './components/CommandPalette'
-import { ChangePassword, ClaimWorkspace, NotOnTeam, Onboarding, SignIn, Splash } from './pages/Auth'
+import { ChangePassword, ClaimWorkspace, ConnectConsent, NotOnTeam, Onboarding, SignIn, Splash } from './pages/Auth'
 import { BoardPage } from './pages/BoardPage'
 import { MyWork } from './pages/MyWork'
 import { Inbox } from './pages/Inbox'
@@ -45,7 +45,7 @@ export default function App() {
 
   // connect storage: local mode, or Firebase sign-in -> team check -> live sync
   useEffect(() => {
-    if (!auth || !db) {
+    if (!auth) {
       init(localAdapter(), localStorage.getItem(LOCAL_ME) ?? '')
       return
     }
@@ -53,18 +53,21 @@ export default function App() {
     const off = onAuthStateChanged(auth, async (u) => {
       unwatch()
       if (!u) return setSession('out')
+      const report = (msg: string) => window.dispatchEvent(new CustomEvent('tideline:sync-error', { detail: msg }))
+      const cloud = openCloud((fresh) => u.getIdToken(fresh), report)
+      unwatch = () => cloud.close()
       try {
-        const access = await checkAccess()
-        if (access.kind !== 'member') return setSession(access.kind)
-        if (access.member.mustChangePassword) return setSession('password')
-        useStore.setState({ isAdmin: access.member.role === 'admin', role: access.member.role })
-        if (!useStore.getState().ready) await init(cloudAdapter(db!, u.uid, access.member.role === 'admin'), u.uid)
+        const hello = await cloud.hello
+        if (!hello.me) return setSession(hello.setup ? 'denied' : 'claim')
+        if (hello.me.mustChangePassword) return setSession('password')
+        useStore.setState({ isAdmin: hello.me.role === 'admin', role: hello.me.role })
+        if (!useStore.getState().ready) await init(cloud.adapter(), u.uid)
         setNotifyHook((ids) => void emailNotifications(ids).catch(() => undefined)) // best effort: in-app inbox is the source of truth
         setSession('in')
-        // nobody looking: stop syncing (an unattended tab once used up a day's free reads)
-        const away = pauseWhenAway({ pause: () => disableNetwork(db!), resume: () => enableNetwork(db!) })
+        // nobody looking: drop the connection, and catch up on return
+        const away = pauseWhenAway({ pause: () => cloud.pause(), resume: () => cloud.resume() })
         // role changes by an admin apply live; removal signs this person out
-        const watch = watchMyMembership(u.uid, (m) => {
+        const watch = cloud.onMe((m) => {
           if (!m) return void signOut(auth!).then(() => location.reload())
           if (m.role === useStore.getState().role) return
           // admins load every board; others only boards shared with them, so a switch needs a fresh load
@@ -72,7 +75,7 @@ export default function App() {
           useStore.setState({ isAdmin: m.role === 'admin', role: m.role })
           toast(`Your role is now ${ROLE_LABEL[m.role]}`)
         })
-        unwatch = () => (away(), watch())
+        unwatch = () => (away(), watch(), cloud.close())
       } catch (e) {
         toast.error('Could not load your team data: ' + (e as Error).message)
       }
@@ -124,6 +127,7 @@ export default function App() {
   else if (session === 'password') body = <ChangePassword />
   else if (session === 'claim') body = <ClaimWorkspace />
   else if (session === 'denied') body = <NotOnTeam />
+  else if (session === 'in' && location.hash.startsWith('#/connect?')) body = <ConnectConsent />
   else if (!meId || !hasProfile) body = <Onboarding localKey={LOCAL_ME} />
   else
     body = (
