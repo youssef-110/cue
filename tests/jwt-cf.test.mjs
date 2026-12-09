@@ -19,10 +19,14 @@ const sign = async (claims, head = { alg: 'RS256', kid: 'k1' }) => {
 }
 const now = Math.floor(Date.now() / 1000)
 const env = { FIREBASE_PROJECT: 'proj' }
-const person = { sub: 'u1', email: 'Ann@Team.test', aud: 'proj', iss: 'https://securetoken.google.com/proj', iat: now, exp: now + 3600 }
+const person = { sub: 'u1', email: 'Ann@Team.test', email_verified: true, aud: 'proj', iss: 'https://securetoken.google.com/proj', iat: now, exp: now + 3600 }
 
 test('a Firebase ID token for this project passes, email lowercased', async () => {
   assert.deepEqual(await verifyFirebase(await sign(person), env), { uid: 'u1', email: 'ann@team.test' })
+})
+
+test('an unverified email is dropped', async () => {
+  assert.deepEqual(await verifyFirebase(await sign({ ...person, email_verified: false }), env), { uid: 'u1', email: undefined })
 })
 
 test('wrong project, expired, tampered or unsigned tokens fail', async () => {

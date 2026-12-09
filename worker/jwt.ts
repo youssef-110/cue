@@ -40,12 +40,12 @@ const GOOGLE_KEYS = 'https://www.googleapis.com/service_accounts/v1/jwk/secureto
 /** A signed-in person. With EMULATOR=1 (local `wrangler dev` only) the Auth emulator's unsigned tokens pass. */
 export async function verifyFirebase(token: string, env: { FIREBASE_PROJECT: string; EMULATOR?: string }): Promise<Who> {
   const project = env.FIREBASE_PROJECT
-  const c =
-    env.EMULATOR === '1' && part(token.split('.')[0] ?? '').alg === 'none'
-      ? part(token.split('.')[1])
-      : await verifyJwt(token, GOOGLE_KEYS, (c) => c.aud === project && c.iss === `https://securetoken.google.com/${project}`)
+  const emu = env.EMULATOR === '1' && part(token.split('.')[0] ?? '').alg === 'none'
+  const c = emu ? part(token.split('.')[1]) : await verifyJwt(token, GOOGLE_KEYS, (c) => c.aud === project && c.iss === `https://securetoken.google.com/${project}`)
   if (typeof c.sub !== 'string' || !c.sub) throw new Error('no user')
-  return { uid: c.sub, email: typeof c.email === 'string' ? c.email.toLowerCase() : undefined }
+  // an unverified address proves nothing: anyone can sign up with someone else's email
+  const verified = c.email_verified === true || emu
+  return { uid: c.sub, email: verified && typeof c.email === 'string' ? c.email.toLowerCase() : undefined }
 }
 
 /** The team server on Vercel: its per-request OIDC token, the same one Google workload identity trusts. */

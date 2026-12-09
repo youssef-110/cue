@@ -99,3 +99,10 @@ test('viewers can read and comment but not change items', () => {
   assert.equal(call('update_item', { item: 'i1', name: 'y' }).ok, false)
   assert.equal(call('add_comment', { item: 'i1', text: 'Looks good' }).ok, true)
 })
+
+test('a link to an item you cannot see shows its id, not its name', () => {
+  const { db, call } = team()
+  db.board.b1.columns.push({ id: 'dep', type: 'dependency', title: 'Waits on' })
+  db.item.i1.values.dep = ['i2', 'i3']
+  assert.deepEqual(call('get_item', { item: 'i1' }).result.fields['Waits on'], ['Ship site', 'i3'])
+})

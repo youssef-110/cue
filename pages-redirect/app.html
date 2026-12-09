@@ -10,7 +10,7 @@
       // sign-in along in the link's #fragment (never sent to any server), so nobody has to sign in again.
       ;(async function () {
         var TO = 'https://cue.mark-348.workers.dev'
-        var path = location.pathname.replace(/^\/cue/, '').replace(/\.html$/, '').replace(/\/index$/, '/') || '/'
+        var path = location.pathname.replace(/^\/cue(?=\/|$)/, '').replace(/\.html$/, '').replace(/\/index$/, '/') || '/'
         var carry = { h: location.hash, ls: {}, auth: [] }
         try {
           for (var i = 0; i < localStorage.length; i++) {
@@ -43,7 +43,10 @@
           })
         } catch (e) {}
         var data = btoa(unescape(encodeURIComponent(JSON.stringify(carry))))
-        location.replace(TO + path + '#carry=' + data)
+        // pin the host: a path like "@evil.example/x" or "//evil.example" must never take the sign-in elsewhere
+        var u = new URL(path.charAt(0) === '/' ? path : '/', TO)
+        if (u.origin !== TO) u = new URL('/', TO)
+        location.replace(u.origin + u.pathname + '#carry=' + data)
       })()
     </script>
     <style>

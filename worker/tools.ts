@@ -203,7 +203,12 @@ function show(c: Ctx, col: Column, v: unknown, i: Item): unknown {
       return Array.isArray(v) ? v.map((u) => personName(c, String(u))) : []
     case 'dependency':
     case 'connect':
-      return Array.isArray(v) ? v.map((id) => (c.get('item', String(id)) as Item | undefined)?.name ?? id) : []
+      return Array.isArray(v)
+        ? v.map((id) => {
+            const linked = c.get('item', String(id)) as Item | undefined
+            return linked && canSee(c.me, linked) ? linked.name : id // never name an item this person cannot see
+          })
+        : []
     case 'files':
       return Array.isArray(v) ? v.map((f) => (f as { name?: string }).name) : []
     case 'time':

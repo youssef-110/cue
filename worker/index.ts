@@ -147,6 +147,11 @@ const app: ExportedHandler<OAuthEnv> = {
         (token && ((await verifyVercel(token, env).then(() => true, () => false)) || (await isOwnerCli(token, env.OWNER_EMAIL))))
       if (!trusted) return json({ error: 'Not allowed' }, 401)
       const r = await team.srv(body)
+      if (r.ok && body.op === 'kick') {
+        // signed out everywhere means Claude too: drop every connection this person made
+        const uid = String(body.uid ?? '')
+        for (const g of (await env.OAUTH_PROVIDER.listUserGrants(uid)).items) await env.OAUTH_PROVIDER.revokeGrant(g.id, uid)
+      }
       return json(r, r.ok ? 200 : r.code)
     }
 
