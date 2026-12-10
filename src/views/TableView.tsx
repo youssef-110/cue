@@ -87,7 +87,7 @@ type VGroup = Group & { value: CellValue }
 const NO_COLOR = '#8a8a84'
 
 /** Virtual groups for "Group by <column>": one per label / person / month, plus an empty bucket. */
-function virtualGroups(col: Column, items: Item[], users: Record<string, User>) {
+function virtualGroups(col: Column, items: Item[], users: Record<string, User>, person?: string | null) {
   const v = (i: Item) => i.values[col.id]
   let groups: VGroup[] = []
   let keyOf: (i: Item) => string
@@ -97,8 +97,12 @@ function virtualGroups(col: Column, items: Item[], users: Record<string, User>) 
     keyOf = (i) => (labelOf(col, v(i)) ? 'v:' + v(i) : 'v:')
     empty = { id: 'v:', title: 'Empty', color: NO_COLOR, value: null }
   } else if (col.type === 'people') {
-    const first = (i: Item) => ((v(i) as string[]) ?? []).find((u) => users[u])
-    const ids = [...new Set(items.map(first).filter((u): u is string => !!u))].sort((a, b) => users[a].name.localeCompare(users[b].name))
+    // with a person filter on, an item sits under that person, not under whoever is listed first; their group comes first too
+    const first = (i: Item) => {
+      const list = (v(i) as string[]) ?? []
+      return person && users[person] && list.includes(person) ? person : list.find((u) => users[u])
+    }
+    const ids = [...new Set(items.map(first).filter((u): u is string => !!u))].sort((a, b) => Number(b === person) - Number(a === person) || users[a].name.localeCompare(users[b].name))
     groups = ids.map((u) => ({ id: 'v:' + u, title: users[u].name, color: users[u].color, value: [u] }))
     keyOf = (i) => 'v:' + (first(i) ?? '')
     empty = { id: 'v:', title: 'Unassigned', color: NO_COLOR, value: [] }
@@ -119,7 +123,7 @@ function virtualGroups(col: Column, items: Item[], users: Record<string, User>) 
   return { groups, keyOf }
 }
 
-export function TableView({ board, items, view }: { board: Board; items: Item[]; view: View }) {
+export function TableView({ board, items, view, person }: { board: Board; items: Item[]; view: View; person?: string | null }) {
   const allItems = useStore((s) => s.item)
   const users = useStore((s) => s.user)
   const editable = useCanEdit()
@@ -133,7 +137,7 @@ export function TableView({ board, items, view }: { board: Board; items: Item[];
   const sensors = useSensors(editable ? pointer : null)
   const template = `${NAME_W}px ${board.columns.map((c) => colW(c) + 'px').join(' ')} 48px`
   const gbCol = board.columns.find((c) => c.id === groupBy && GROUPABLE.includes(c.type))
-  const virtual = useMemo(() => (gbCol ? virtualGroups(gbCol, items, users) : null), [gbCol, items, users])
+  const virtual = useMemo(() => (gbCol ? virtualGroups(gbCol, items, users, person) : null), [gbCol, items, users, person])
   const groups: Group[] = virtual?.groups ?? board.groups
   const localOnly = !!virtual || !editable
   const isCollapsed = (g: Group) => (localOnly ? localCollapsed.has(g.id) : !!g.collapsed)

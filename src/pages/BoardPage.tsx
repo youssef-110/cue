@@ -293,7 +293,7 @@ export function BoardPage({ boardId, viewId }: { boardId: string; viewId?: strin
           </div>
 
           <div className="min-h-0 flex-1">
-            {view.type === 'table' && <TableView {...props} />}
+            {view.type === 'table' && <TableView {...props} person={person} />}
             {view.type === 'kanban' && <KanbanView {...props} />}
             <Suspense fallback={<div className="h-full animate-pulse bg-panel-2/40" />}>
               {view.type === 'calendar' && <CalendarView {...props} />}
